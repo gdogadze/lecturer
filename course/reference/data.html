@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ცნობარი. მონაცემები</title>
+  <link rel="stylesheet" href="../assets/course.css">
+</head>
+<body>
+  <header class="mast">
+    <div class="mast-inner">
+      <p class="mast-kicker">COMP M205-1 · ცნობარი</p>
+      <h1>მონაცემები, ერთ გვერდზე</h1>
+      <p class="mast-lead">კვირა 9. კლასი, SQL, დოკუმენტი და გასაღები.</p>
+    </div>
+  </header>
+  <nav class="crumbs">
+    <a href="../index.html">კურსი</a>
+    <a href="../lessons/0007-data.html">გაკვეთილი</a>
+    <a href="cloud.html">ცნობარი: Cloud</a>
+  </nav>
+  <main class="sheet">
+    <h2>ოთხი წყარო</h2>
+    <table>
+      <thead><tr><th></th><th>წყარო</th><th>შენახვა</th></tr></thead>
+      <tbody>
+        <tr><td>EF Core</td><td>კლასი</td><td><code>SaveChangesAsync</code> თვალყურდევნებულ ობიექტზე</td></tr>
+        <tr><td>Dapper</td><td>SQL</td><td>თქვენი <code>SELECT</code> ან <code>INSERT</code></td></tr>
+        <tr><td>MongoDB</td><td>დოკუმენტი</td><td><code>InsertOneAsync</code></td></tr>
+        <tr><td>Redis</td><td>გასაღები</td><td><code>SetStringAsync</code>, ვადით</td></tr>
+      </tbody>
+    </table>
+    <p class="aside"><a href="https://learn.microsoft.com/en-us/ef/core/querying/tracking">Tracking vs. no-tracking queries</a></p>
+
+    <h2>დღევანდელი რიცხვი</h2>
+    <p>85 იწერება. თვალყურდევნებული ცვლილება 90-ს წერს. <code>AsNoTracking</code> ასლის ნული ფაილში არ ხვდება. Dapper 90-ს კითხულობს.</p>
+    <pre><code>dotnet add package Microsoft.EntityFrameworkCore.Sqlite --version 10.0.15
+dotnet add package Microsoft.Data.Sqlite --version 10.0.15
+dotnet add package Dapper --version 2.1.100</code></pre>
+    <p>11.0.0 ამ <code>net10.0</code> პროექტზე არ დგება. შემოწმებულია 23 ნოემბერს 2026.</p>
+
+    <h2>CQRS</h2>
+    <p>ბრძანება მონაცემს ცვლის. კითხვა მონაცემს არ ცვლის. დღეს ბრძანება EF-ია, კითხვა Dapper-ია, ფაილი ერთია.</p>
+  </main>
+</body>
+</html>

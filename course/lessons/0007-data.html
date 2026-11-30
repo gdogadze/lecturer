@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>კვირა 9. მონაცემთა მოწინავე მართვა</title>
+  <link rel="stylesheet" href="../assets/course.css">
+</head>
+<body>
+  <header class="mast">
+    <div class="mast-inner">
+      <p class="mast-kicker">სოხუმის სახელმწიფო უნივერსიტეტი · ინფორმატიკა · COMP M205-1</p>
+      <p class="mast-week">კვირა 9 · შუალედურის შემდეგ · ლექცია 2 სთ · ლაბორატორია 1 სთ</p>
+      <h1>მონაცემთა მოწინავე მართვა</h1>
+    </div>
+  </header>
+
+  <nav class="crumbs">
+    <a href="../index.html">კურსი</a>
+    <a href="0006-cloud.html">წინა: Cloud</a>
+    <a href="../reference/data.html">ცნობარი</a>
+  </nav>
+
+  <main class="sheet">
+    <p class="lead">Entity Framework Core, Dapper, CQRS, MongoDB და Redis.</p>
+    <p>ქულა ოთხ სხვადასხვა ადგილას შეიძლება ინახებოდეს. არჩევანი იმაზეა, რა ფლობს ფორმას: კლასი, SQL, დოკუმენტი თუ გასაღები.</p>
+
+    <details class="lecturer">
+      <summary>ლექტორისთვის</summary>
+      <p>სილაბუსის მე-9 კვირაა. მე-8 კვირა შუალედურია და გაკვეთილი არ აქვს. MongoDB და Redis დარბაზში არ ეშვება. ლაბორატორია SQLite-ის ფაილზეა და ერთნაირად მუშაობს Mac-ზეც და Windows-ზეც.</p>
+      <p>თუ დრო არ ეყოფა, გაჩერდით იქ, სადაც Dapper 90-ს ბეჭდავს. Mongo, Redis და ციკლის კითხვა დარბაზში გამოტოვეთ.</p>
+      <p>შემოწმებულია 2026 წლის 23 ნოემბერს. <code>Microsoft.EntityFrameworkCore.Sqlite</code> 11.0.0 მხოლოდ <code>net11.0</code>-ისთვისაა და ამ პროექტზე არ ყენდება. ლაბორატორიაში ვერსია 10.0.15 წერია. Dapper-ის ვერსია 2.1.100-ია. <code>dotnet run</code> ბეჭდავს <code>90</code>-ს.</p>
+    </details>
+
+    <h2><span class="num">01</span>ოთხი საცავი</h2>
+    <table>
+      <thead>
+        <tr><th></th><th>წყარო</th><th>როდის</th></tr>
+      </thead>
+      <tbody>
+        <tr><th>EF Core</th><td>კლასი</td><td>ჩაწერა და ჩვეულებრივი წაკითხვა</td></tr>
+        <tr><th>Dapper</th><td>SQL</td><td>წაკითხვა, სადაც SQL-ს თქვენ წერთ</td></tr>
+        <tr><th>MongoDB</th><td>დოკუმენტი</td><td>ფორმა ჩანაწერიდან ჩანაწერამდე იცვლება</td></tr>
+        <tr><th>Redis</th><td>გასაღები</td><td>სწრაფი ასლი, რომელსაც ვადა აქვს</td></tr>
+      </tbody>
+    </table>
+    <p>ლაბორატორია პირველ ორს ერთ <code>grades.db</code> ფაილზე აყენებს. მესამე და მეოთხე დღეს მხოლოდ სახელით ჩანან, თითო გამოძახებით.</p>
+
+    <h2><span class="num">02</span>EF Core წერს</h2>
+    <p>კლასი წყაროა. EF ცხრილს ამ კლასიდან ქმნის. კონტექსტი კვირა 1-ის პირველად კონსტრუქტორს იყენებს და ფაილის მისამართს იქიდან იღებს.</p>
+    <pre><code>public sealed class GradeContext(string path) : DbContext
+{
+    public DbSet&lt;Grade&gt; Grades =&gt; Set&lt;Grade&gt;();
+
+    protected override void OnConfiguring(DbContextOptionsBuilder options)
+        =&gt; options.UseSqlite($"Data Source={path}");
+}</code></pre>
+    <p><code>EnsureCreatedAsync</code> ფაილს და ცხრილს ქმნის, თუ ისინი არ არსებობს. ეს პროტოტიპის, ტესტის და ლოკალური ფაილის გზაა. Migration არის სქემა, რომელსაც ინახავთ და მომავალში ცვლით. ეს ორი გზა ერთად არ გამოიყენება. ლაბორატორია ფაილს ყოველ გაშვებაზე შლის, ამიტომ აქ EnsureCreated წერია.</p>
+    <pre><code>db.Grades.Add(new Grade { Student = "ნინო", Score = 85 });
+await db.SaveChangesAsync();
+
+Grade tracked = await db.Grades.SingleAsync();
+tracked.Score = 90;
+await db.SaveChangesAsync();</code></pre>
+    <p>პირველი <code>SaveChangesAsync</code> 85-ს წერს. მეორე 90-ს წერს, რადგან <code>SingleAsync</code> ობიექტს თვალყურს ადევნებს. შეცვლილი ველი მომდევნო შენახვაში შედის.</p>
+    <p class="aside">პირველი აპი: <a href="https://learn.microsoft.com/en-us/ef/core/get-started/overview/first-app">Getting started with EF Core</a>. EnsureCreated: <a href="https://learn.microsoft.com/en-us/ef/core/managing-schemas/ensure-created">Create and Drop APIs</a>.</p>
+
+    <h2><span class="num">03</span>წაკითხვა თვალყურის გარეშე</h2>
+    <p>სია, რომელიც მხოლოდ ეკრანზე იკითხება, არ იცვლება. ასეთ კითხვაზე <code>AsNoTracking()</code> იწერება. EF ცვლილებებს აღარ აღრიცხავს, ამიტომ <code>SaveChanges</code> ამ ობიექტის ველს აღარ ხედავს.</p>
+    <pre><code>Grade copy = await db.Grades.AsNoTracking().SingleAsync();
+copy.Score = 0;
+await db.SaveChangesAsync();</code></pre>
+    <p>ფაილში 90 რჩება. ნული მხოლოდ მეხსიერების ასლშია.</p>
+    <p class="aside"><a href="https://learn.microsoft.com/en-us/ef/core/querying/tracking">Tracking vs. no-tracking queries</a>.</p>
+
+    <section class="quiz" data-quiz data-answer="a">
+      <p class="prompt">ობიექტს ცვლით და SaveChanges ინახავს. ეს რომელი კითხვაა?</p>
+      <div class="choices">
+        <button type="button" data-choice="a" data-why="სწორია. ჩვეულებრივი კითხვა ობიექტს თვალყურს ადევნებს და SaveChanges ცვლილებას წერს.">თვალყურს ადევნებს და ცვლილებას ხედავს</button>
+        <button type="button" data-choice="b" data-why="AsNoTracking ცვლილებას აღარ ხედავს. შენახული ცვლილება თვალყურდევნებული კითხვიდან მოდის.">AsNoTracking-ია და ცვლილებას არ ხედავს</button>
+        <button type="button" data-choice="c" data-why="Dapper SQL-ს ასრულებს და ობიექტს ავსებს. SaveChanges EF-ის მეთოდია.">Dapper-ის SQL-ია და ობიექტს ავსებს</button>
+        <button type="button" data-choice="d" data-why="Redis გასაღებს ვადით ინახავს. SaveChanges EF-ის თვალყურდევნებულ ობიექტს წერს.">Redis-ის გასაღებია და ვადა ეწურება</button>
+      </div>
+      <p class="feedback" hidden></p>
+    </section>
+
+    <h2><span class="num">04</span>Dapper კითხულობს</h2>
+    <p>აქ წყარო SQL-ია. Dapper პასუხის სვეტს <code>int</code>-ში დებს. ცხრილის სახელია <code>Grades</code>, სვეტისა კი <code>Score</code>, და ორივე EF-მა შექმნა.</p>
+    <pre><code>await using SqliteConnection conn = new($"Data Source={path}");
+await conn.OpenAsync();
+int score = await conn.QuerySingleAsync&lt;int&gt;(
+    "SELECT Score FROM Grades WHERE Student = @student",
+    new { student = "ნინო" });</code></pre>
+    <p><code>@student</code> ანონიმური ობიექტის ველს ემთხვევა. ეს წაკითხვა 90-ს აბრუნებს. ნული, რომელიც <code>AsNoTracking</code>-ის ასლზე დაიწერა, ფაილში არ არის.</p>
+    <p>Microsoft-ის eShop-ის მაგალითი საქმეს სწორედ ასე ჰყოფს. ჩაწერა დომენის წესს მიჰყვება. წაკითხვა Dapper-ის SQL-ია, რადგან ეკრანს სხვა ფორმა სჭირდება და წაკითხვა მონაცემს არ ცვლის.</p>
+    <p class="aside">Dapper: <a href="https://github.com/DapperLib/Dapper">DapperLib/Dapper</a>. eShop-ის წაკითხვა: <a href="https://learn.microsoft.com/en-us/dotnet/architecture/microservices/microservice-ddd-cqrs-patterns/cqrs-microservice-reads">Implement reads in a CQRS microservice</a>.</p>
+
+    <section class="quiz" data-quiz data-answer="d">
+      <p class="prompt">SQL-ს თქვენ წერთ, ობიექტი კი პასუხიდან ივსება. რა არის ეს?</p>
+      <div class="choices">
+        <button type="button" data-choice="a" data-why="EF Core-ში წყარო კლასია და SQL-ს EF წერს. აქ SQL-ს თქვენ წერთ.">EF Core და კლასი წყაროა</button>
+        <button type="button" data-choice="b" data-why="MongoDB დოკუმენტს ინახავს. აქ წყარო SQL-ის წინადადებაა.">MongoDB და დოკუმენტის ფორმა წყაროა</button>
+        <button type="button" data-choice="c" data-why="Redis გასაღებს ინახავს. აქ წყარო SELECT-ია.">Redis და დროებითი გასაღები წყაროა</button>
+        <button type="button" data-choice="d" data-why="სწორია. Dapper თქვენს SQL-ს ასრულებს და სვეტს ობიექტში დებს.">Dapper და დაწერილი SQL წყაროა</button>
+      </div>
+      <p class="feedback" hidden></p>
+    </section>
+
+    <h2><span class="num">05</span>CQRS</h2>
+    <p>ბრძანება მონაცემს ცვლის, კითხვა კი არა. დღევანდელ ფაილში ბრძანება <code>SaveChangesAsync</code>-ია, კითხვა კი Dapper-ის <code>SELECT</code>.</p>
+    <p>ორივე ერთ ბაზას იყენებს. მეორე ბაზა, სადაც წაკითხვის ასლი ცალკე ინახება, ამ საათის საქმე არ არის. სახელი მაინც CQRS-ია, რადგან ჩაწერა და წაკითხვა ორი სხვადასხვა მოდელია.</p>
+    <p class="aside"><a href="https://learn.microsoft.com/en-us/azure/architecture/patterns/cqrs">CQRS pattern</a>.</p>
+
+    <section class="quiz" data-quiz data-answer="c">
+      <p class="prompt">ჩაწერა EF-ით მიდის, წაკითხვა SELECT-ით. ეს რაა?</p>
+      <div class="choices">
+        <button type="button" data-choice="a" data-why="ერთი DbContext ორივე საქმეს ერთ მოდელში ტოვებს. აქ ჩაწერა და წაკითხვა გაყოფილია.">ერთი DbContext ორივე საქმეზე</button>
+        <button type="button" data-choice="b" data-why="Redis მხოლოდ ასლია. აქ გაყოფა ბრძანებასა და კითხვას შორისაა.">Redis ჩაწერის და წაკითხვის წინ</button>
+        <button type="button" data-choice="c" data-why="სწორია. ბრძანება SaveChanges-ია და მონაცემს ცვლის. SELECT მონაცემს არ ცვლის.">ბრძანება წერს, კითხვა კითხულობს</button>
+        <button type="button" data-choice="d" data-why="MongoDB დოკუმენტს ცხრილად არ შლის. აქ ორი მოდელია, ჩაწერა და წაკითხვა.">MongoDB დოკუმენტს ცხრილად შლის</button>
+      </div>
+      <p class="feedback" hidden></p>
+    </section>
+
+    <h2><span class="num">06</span>MongoDB და Redis</h2>
+    <p>MongoDB დოკუმენტს ინახავს. ჩანაწერს ფიქსირებული სვეტები არ სჭირდება. ერთ ქულას ესსე აქვს, მეორეს კი მხოლოდ რიცხვი. პაკეტი <code>MongoDB.Driver</code>-ია. დღეს სერვერს არ ვუშვებთ.</p>
+    <pre><code>var grades = client.GetDatabase("school").GetCollection&lt;GradeDoc&gt;("grades");
+await grades.InsertOneAsync(new GradeDoc("ნინო", 85, "essay"));</code></pre>
+    <p>Redis გასაღებს და მნიშვნელობას ინახავს. ქულის სწრაფი ასლი ხუთი წუთით ასე იწერება. პაკეტი <code>Microsoft.Extensions.Caching.StackExchangeRedis</code>-ია. ინტერფეისი <code>IDistributedCache</code>-ია. ის კვირა 3-ის კონტეინერში რეგისტრირდება.</p>
+    <pre><code>await cache.SetStringAsync(
+    "grade:ნინო",
+    "85",
+    new DistributedCacheEntryOptions
+    {
+        AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(5)
+    });</code></pre>
+    <p>ხუთი წუთის შემდეგ გასაღები იწურება. ქულის შენახული ასლი SQLite-ში რჩება. Redis ამ ლაბორატორიაში ქულის ერთადერთი ასლი არ არის.</p>
+    <p class="aside">ქეში: <a href="https://learn.microsoft.com/en-us/dotnet/core/extensions/caching">Caching in .NET</a>. დრაივერი: <a href="https://learn.microsoft.com/en-us/azure/documentdb/quickstart-dotnet">Azure DocumentDB, MongoDB.Driver</a>.</p>
+
+    <section class="quiz" data-quiz data-answer="b">
+      <p class="prompt">სწრაფი ასლი ხუთ წუთში იწურება. სად ინახება?</p>
+      <div class="choices">
+        <button type="button" data-choice="a" data-why="EF-ის ცხრილი შენახული ასლია. ხუთწუთიანი ასლი Redis-ის გასაღებია.">EF ცხრილში, შენახულ ასლად</button>
+        <button type="button" data-choice="b" data-why="სწორია. SetStringAsync გასაღებს AbsoluteExpirationRelativeToNow-ით წერს.">Redis-ში, მხოლოდ ვადიან ასლად</button>
+        <button type="button" data-choice="c" data-why="MongoDB დოკუმენტს ინახავს და ხუთი წუთის შემდეგ არ შლის. ვადიანი ასლი Redis-ია.">MongoDB-ში, ერთ ცვალებად დოკუმენტად</button>
+        <button type="button" data-choice="d" data-why="Dapper SQL-ს ასრულებს. ვადიანი გასაღები Redis-ია.">Dapper-ში, ხელით დაწერილ SQL-ად</button>
+      </div>
+      <p class="feedback" hidden></p>
+    </section>
+
+    <h2><span class="num">07</span>ერთი კითხვა ციკლის ნაცვლად</h2>
+    <p>ციკლში <code>FirstAsync</code> თითოეულ id-ზე ცალკე SQL-ს აგზავნის. სამი id სამი ცალკე მოთხოვნაა.</p>
+    <pre><code>foreach (int id in ids)
+    await db.Grades.FirstAsync(g =&gt; g.Id == id);</code></pre>
+    <p>ერთი კითხვა სამივე id-ს ერთ SQL-ში აერთიანებს და თვალყურს არ ადევნებს, რადგან სია მხოლოდ იკითხება.</p>
+    <pre><code>List&lt;Grade&gt; rows = await db.Grades
+    .AsNoTracking()
+    .Where(g =&gt; ids.Contains(g.Id))
+    .ToListAsync();</code></pre>
+
+    <h2><span class="num">08</span>ლაბორატორია</h2>
+    <pre><code>dotnet new console -n GradeData -f net10.0
+cd GradeData
+dotnet add package Microsoft.EntityFrameworkCore.Sqlite --version 10.0.15
+dotnet add package Microsoft.Data.Sqlite --version 10.0.15
+dotnet add package Dapper --version 2.1.100</code></pre>
+    <p>ვერსია აუცილებლად ჩაწერეთ. 11.0.0 ამ <code>net10.0</code> პროექტზე არ ყენდება. <code>Program.cs</code> ფაილს შლის და <code>Lab.RunAsync</code>-ს იძახებს. მეთოდი ზემოთ ნაჩვენებ სამ ნაბიჯს აკეთებს: ჯერ 85-ს წერს, მერე თვალყურდევნებულ ობიექტს 90-მდე ცვლის, თვალყურის გარეშე ასლზე ნულს წერს და ბოლოს Dapper-ით კითხულობს.</p>
+    <pre><code>const string path = "grades.db";
+if (File.Exists(path)) File.Delete(path);
+Console.WriteLine(await Lab.RunAsync(path));</code></pre>
+    <p><code>dotnet run</code> ბეჭდავს <code>90</code>.</p>
+
+    <form class="checker" data-need="EnsureCreatedAsync|EnsureCreated,SaveChangesAsync|SaveChanges,AsNoTracking|AsNoTracking,QuerySingleAsync|QuerySingle,SELECT Score|SELECT" data-done="ხუთივე ნაწილი ადგილზეა. გაუშვით dotnet run. რიცხვი 90 უნდა იყოს.">
+      <p>ჩასვით <code>Lab.cs</code>.</p>
+      <textarea spellcheck="false" aria-label="Lab.cs"></textarea>
+      <button type="submit">შეამოწმეთ</button>
+      <ul class="checker-list"></ul>
+      <p class="checker-result" role="status"></p>
+    </form>
+
+    <ol class="ticks" data-store="week-09">
+      <li><label><input type="checkbox"> <span>სამი პაკეტი 10.0.15 და 2.1.100 ვერსიით დაემატა.</span></label></li>
+      <li><label><input type="checkbox"> <span><code>dotnet run</code> ბეჭდავს <code>90</code>.</span></label></li>
+      <li><label><input type="checkbox"> <span>თუ <code>AsNoTracking</code>-ს ამოიღებთ, გაშვება 0-ს ბეჭდავს. ეს ხაზი უკან დააბრუნეთ.</span></label></li>
+    </ol>
+
+    <h2><span class="num">09</span>მოკლე შეჯამება</h2>
+    <ol>
+      <li>EF Core-ში წყარო კლასია. თვალყურდევნებული ობიექტის ცვლილებას <code>SaveChanges</code> წერს.</li>
+      <li><code>AsNoTracking</code> წაკითხვისთვისაა. ასლის შეცვლა ფაილში არ ხვდება.</li>
+      <li>Dapper-ში წყარო SQL-ია. დღევანდელი <code>SELECT</code> 90-ს აბრუნებს.</li>
+      <li>CQRS ბრძანებას და კითხვას ერთმანეთისგან ჰყოფს. დღეს ორივე ერთ SQLite ფაილზეა.</li>
+      <li>MongoDB დოკუმენტს ინახავს. Redis ვადიან გასაღებს ინახავს და შენახულ ასლს არ ცვლის.</li>
+    </ol>
+    <p>რუკა ერთ გვერდზე: <a href="../reference/data.html">ცნობარი</a>. წინა გაკვეთილი: <a href="0006-cloud.html">Cloud</a>.</p>
+
+    <h3>წაიკითხეთ პირველწყარო</h3>
+    <p>წაიკითხეთ <a href="https://learn.microsoft.com/en-us/ef/core/querying/tracking">Tracking vs. no-tracking queries</a>. ერთი მაგალითი აჩვენებს, რომ ჩვეულებრივი კითხვის შემდეგ <code>SaveChanges</code> ველს წერს. მეორე მაგალითი <code>AsNoTracking</code>-ს მხოლოდ წაკითხვაზე იყენებს.</p>
+    <p>გაუგებარი ადგილი ლექტორს ჰკითხეთ. თუ გინდათ ჰკითხოთ, EF გყოფნით თუ Dapper გჭირდებათ, კითხვა <a href="https://www.reddit.com/r/dotnet/">r/dotnet</a>-ზე დასვით და დაწერეთ, SQL-ს თქვენ წერთ თუ კლასი.</p>
+  </main>
+
+  <script src="../assets/quiz.js"></script>
+</body>
+</html>

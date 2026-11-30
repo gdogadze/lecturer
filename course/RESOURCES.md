@@ -84,6 +84,58 @@
   Official blurbs for MAUI, WinUI, and Uno. Use for: Uno's target list.
 - [Site: Avalonia](https://avaloniaui.net/)
   The WPF-like cross-platform UI, including Linux. Use for: the Avalonia paragraph.
+- [Article: Asynchronous programming scenarios (Microsoft Learn)](https://learn.microsoft.com/en-us/dotnet/csharp/asynchronous-programming/async-scenarios)
+  WhenAll, ValueTask, and the table that replaces `.Result` and `Thread.Sleep` with `await`. Use for: week 5's opening.
+- [Article: Async return types (Microsoft Learn)](https://learn.microsoft.com/en-us/dotnet/csharp/asynchronous-programming/async-return-types)
+  `Task` for a method with no value, `async void` only for an event handler. Use for: the console method's return type.
+- [Article: Task Parallel Library (Microsoft Learn)](https://learn.microsoft.com/en-us/dotnet/standard/parallel-programming/task-parallel-library-tpl)
+  `Task` and `Parallel` as one library. Use for: the name TPL.
+- [Article: How to write a simple Parallel.ForEach loop (Microsoft Learn)](https://learn.microsoft.com/en-us/dotnet/standard/parallel-programming/how-to-write-a-simple-parallel-foreach-loop)
+  A synchronous loop across cores. Use for: `Interlocked.Increment`.
+- [API: Parallel.ForEachAsync (Microsoft Learn)](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.parallel.foreachasync)
+  The loop that waits for an asynchronous body. Use for: why an `async` lambda does not belong in `Parallel.ForEach`.
+- [API: ValueTask&lt;TResult&gt; (Microsoft Learn)](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.valuetask-1?view=net-10.0)
+  Await once. Call `AsTask` once if the result is needed again. Use for: the cache hit.
+- [Rule: CA2012 (Microsoft Learn)](https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca2012)
+  Do not store a `ValueTask` and await it twice. Use for: the quiz.
+- [Article: ref struct types (Microsoft Learn)](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/ref-struct)
+  From C# 13 a `ref struct` cannot share a block with `await`. Use for: CS4007. Checked by compiling on .NET 10, 23 November 2026.
+- [Article: Guide for running C# Azure Functions in an isolated worker process (Microsoft Learn)](https://learn.microsoft.com/en-us/azure/azure-functions/dotnet-isolated-process-guide)
+  Isolated worker, .NET 10, and the Linux Consumption limit. Use for: weeks 6 and 7. In-process support ended 10 November 2026.
+- [Page: Lambda runtimes (AWS)](https://docs.aws.amazon.com/lambda/latest/dg/lambda-runtimes.html)
+  `dotnet10`, deprecation 14 November 2028. Use for: the runtime name. The handler page still mentions `dotnet8` in its setup paragraph.
+- [Page: Define Lambda handler in C# (AWS)](https://docs.aws.amazon.com/lambda/latest/dg/csharp-handler.html)
+  `Assembly::Namespace.Class::Method`. Use for: the handler string.
+- [Article: Introduction to .NET and Docker (Microsoft Learn)](https://learn.microsoft.com/en-us/dotnet/core/docker/introduction)
+  Container port 8080 since .NET 8. Use for: why the image is not on port 80.
+- [Article: Run an ASP.NET Core app in Docker (Microsoft Learn)](https://learn.microsoft.com/en-us/aspnet/core/host-and-deploy/docker/building-net-docker-images?view=aspnetcore-10.0)
+  `sdk:10.0` to build, `aspnet:10.0` to run. Use for: the Dockerfile.
+- [Page: Pods (Kubernetes)](https://kubernetes.io/docs/concepts/workloads/pods/)
+  The smallest deployable unit. Use for: the Pod sentence.
+- [Page: Deployments (Kubernetes)](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/)
+  Desired Pod count, and the nginx YAML the grades file copies. Use for: `replicas`.
+- [Article: Microservices architecture style (Microsoft Learn)](https://learn.microsoft.com/en-us/azure/architecture/guide/architecture-styles/microservices)
+  Small autonomous services, one business capability each. Use for: the definition.
+- [Article: API gateway pattern (Microsoft Learn)](https://learn.microsoft.com/en-us/dotnet/architecture/microservices/architect-microservice-container-applications/direct-client-to-microservice-communication-versus-the-api-gateway-pattern)
+  One client address, and why one gateway for every service becomes a monolith. Use for: the gateway section.
+- [Article: Overview of YARP (Microsoft Learn)](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/servers/yarp/yarp-overview?view=aspnetcore-10.0)
+  The .NET reverse proxy. Use for: the two method names. The lab does not configure it.
+- [Article: Getting started with EF Core (Microsoft Learn)](https://learn.microsoft.com/en-us/ef/core/get-started/overview/first-app)
+  SQLite, `DbContext`, `SaveChangesAsync`. Use for: week 9's write.
+- [Article: Create and Drop APIs (Microsoft Learn)](https://learn.microsoft.com/en-us/ef/core/managing-schemas/ensure-created)
+  `EnsureCreatedAsync` for a prototype. It does not combine with migrations. Use for: why the lab deletes `grades.db`.
+- [Article: Tracking vs. no-tracking queries (Microsoft Learn)](https://learn.microsoft.com/en-us/ef/core/querying/tracking)
+  A tracked edit is saved. `AsNoTracking` is for a read-only result. Use for: why Dapper still reads 90.
+- [Repository: Dapper (DapperLib)](https://github.com/DapperLib/Dapper)
+  SQL in, objects out. Use for: `QuerySingleAsync`. Version 2.1.100 checked 23 November 2026.
+- [Article: Implement reads in a CQRS microservice (Microsoft Learn)](https://learn.microsoft.com/en-us/dotnet/architecture/microservices/microservice-ddd-cqrs-patterns/cqrs-microservice-reads)
+  Dapper on the query side. Use for: the split, with one database in this lab.
+- [Pattern: CQRS (Microsoft Learn)](https://learn.microsoft.com/en-us/azure/architecture/patterns/cqrs)
+  Commands change data. Queries do not. Use for: the name.
+- [Article: Caching in .NET (Microsoft Learn)](https://learn.microsoft.com/en-us/dotnet/core/extensions/caching)
+  `AddStackExchangeRedisCache` and `SetStringAsync` with an expiration. Use for: Redis as a copy, not the only copy.
+- [Quickstart: Azure DocumentDB .NET (Microsoft Learn)](https://learn.microsoft.com/en-us/azure/documentdb/quickstart-dotnet)
+  The `MongoDB.Driver` package. Use for: the document call. The room does not start a server.
 
 ## Wisdom (Communities)
 

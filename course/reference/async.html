@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ცნობარი. async</title>
+  <link rel="stylesheet" href="../assets/course.css">
+</head>
+<body>
+  <header class="mast">
+    <div class="mast-inner">
+      <p class="mast-kicker">COMP M205-1 · ცნობარი</p>
+      <h1>async, ერთ გვერდზე</h1>
+      <p class="mast-lead">კვირა 5. ქსელს await ელოდება. ციკლს Parallel.ForEach შლის.</p>
+    </div>
+  </header>
+  <nav class="crumbs">
+    <a href="../index.html">კურსი</a>
+    <a href="../lessons/0005-async-performance.html">გაკვეთილი</a>
+    <a href="cloud.html">ცნობარი: Cloud</a>
+  </nav>
+  <main class="sheet">
+    <h2>რომელი ფორმა</h2>
+    <table>
+      <thead><tr><th>საქმე</th><th>ფორმა</th></tr></thead>
+      <tbody>
+        <tr><td>ქსელი, ფაილი, ბაზა</td><td><code>await</code></td></tr>
+        <tr><td>რამდენიმე ასეთი საქმე</td><td><code>await Task.WhenAll</code></td></tr>
+        <tr><td>პროცესორის ციკლი</td><td><code>Parallel.ForEach</code></td></tr>
+        <tr><td>ასინქრონული ციკლი</td><td><code>await Parallel.ForEachAsync</code></td></tr>
+        <tr><td>პასუხი ხშირად მზადაა</td><td><code>ValueTask</code>, ერთხელ</td></tr>
+        <tr><td>მასივის ნაწილი, კოპირების გარეშე</td><td><code>Span</code>, await-მდე</td></tr>
+      </tbody>
+    </table>
+    <p class="aside"><a href="https://learn.microsoft.com/en-us/dotnet/csharp/asynchronous-programming/async-scenarios">Asynchronous programming scenarios</a></p>
+
+    <h2>სამი ჩანაცვლება</h2>
+    <table>
+      <thead><tr><th>ჩერდება</th><th>ადგილას</th></tr></thead>
+      <tbody>
+        <tr><td><code>.Result</code>, <code>.Wait()</code></td><td><code>await</code></td></tr>
+        <tr><td><code>Task.WaitAll</code></td><td><code>await Task.WhenAll</code></td></tr>
+        <tr><td><code>Thread.Sleep</code></td><td><code>await Task.Delay</code></td></tr>
+      </tbody>
+    </table>
+
+    <h2>ორი საზღვარი</h2>
+    <p><code>ValueTask</code> ერთხელ იკითხება. მეორე წაკითხვამდე გამოიძახეთ <code>AsTask()</code> ერთხელ.</p>
+    <p><code>Span</code> არის <code>ref struct</code>. კლასის ველში არ დგას. იგივე ბლოკის <code>await</code> კომპილაციას CS4007-ით ჩერდება.</p>
+    <pre><code>int[] scores = [70, 85, 90, 60, 40];
+ReadOnlySpan&lt;int&gt; window = scores.AsSpan(0, 3);
+int passed = 0;
+Parallel.ForEach(scores, score =&gt;
+{
+    if (score &gt;= 51) Interlocked.Increment(ref passed);
+});</code></pre>
+    <p>ფანჯრის ჯამი 245-ია. გავლილი ქულა 4-ია.</p>
+  </main>
+</body>
+</html>

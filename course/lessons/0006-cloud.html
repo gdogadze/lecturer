@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>კვირა 6 და 7. .NET და Cloud</title>
+  <link rel="stylesheet" href="../assets/course.css">
+</head>
+<body>
+  <header class="mast">
+    <div class="mast-inner">
+      <p class="mast-kicker">სოხუმის სახელმწიფო უნივერსიტეტი · ინფორმატიკა · COMP M205-1</p>
+      <p class="mast-week">კვირა 6 და 7 · ლექცია 2 სთ · ლაბორატორია 1 სთ</p>
+      <h1>.NET და Cloud</h1>
+    </div>
+  </header>
+
+  <nav class="crumbs">
+    <a href="../index.html">კურსი</a>
+    <a href="0005-async-performance.html">წინა: async</a>
+    <a href="0007-data.html">შემდეგი: მონაცემები</a>
+    <a href="../reference/cloud.html">ცნობარი</a>
+  </nav>
+
+  <main class="sheet">
+    <p class="lead">Azure Functions, AWS Lambda, Docker, Kubernetes, Microservices და API Gateway.</p>
+    <p>ქულის წესი ერთია. 51 და ზემოთ არის <code>pass</code>, 50 არის <code>fail</code>. დღეს იცვლება მხოლოდ ის, ვინ იძახებს ამ წესს.</p>
+
+    <details class="lecturer">
+      <summary>ლექტორისთვის</summary>
+      <p>სილაბუსი ამ თემას მე-6 და მე-7 კვირაზე წერს და ისევ 2 სალექციო და 1 ლაბორატორიულ საათს უთმობს. თუ კალენდარში ორი შეხვედრაა, პირველზე Azure-სა და Lambda-ზე გაჩერდით. მეორეზე Docker-ზე, Kubernetes-ზე, სერვისზე და Gateway-ზე გადადით.</p>
+      <p>დარბაზში არც Azure-ის ანგარიში იქმნება, არც AWS-ის, არც Kubernetes-ის კლასტერი. ლაბორატორია ლოკალურ მისამართზე ეშვება. Docker image-ის აწყობა სავალდებულო არ არის.</p>
+      <p>შემოწმებულია 2026 წლის 23 ნოემბერს. in-process მოდელის მხარდაჭერა 2026 წლის 10 ნოემბერს დასრულდა. Lambda-ს runtime-ის ცხრილი <code>dotnet10</code>-ის ვადას 2028 წლის 14 ნოემბრამდე წერს. handler-ის გვერდის ერთ აბზაცში ჯერ კიდევ <code>dotnet8</code> ჩანს. სტუდენტებს ცხრილი დაასახელეთ.</p>
+      <p><code>GET http://localhost:5088/grades/85</code> აბრუნებს <code>{"score":85,"result":"pass"}</code>. <code>/grades/50</code> აბრუნებს <code>fail</code>-ს. <code>/grades/abc</code> აბრუნებს 404-ს.</p>
+    </details>
+
+    <h2><span class="num">01</span>ერთი წესი</h2>
+    <pre><code>public static string Result(int score) =&gt; score &gt;= 51 ? "pass" : "fail";</code></pre>
+    <p>ლოკალური პროგრამა ამ წესს მისამართზე ამაგრებს.</p>
+    <pre><code>app.MapGet("/grades/{score:int}", (int score) =&gt;
+    new GradeView(score, GradeApi.Result(score)));
+app.Run();</code></pre>
+    <p><code>launchSettings.json</code> ლოკალურ მისამართს <code>http://localhost:5088</code>-ად წერს. <code>{score:int}</code> მხოლოდ რიცხვს იღებს. <code>abc</code> ამ მარშრუტამდე ვერ აღწევს, ამიტომ პასუხი 404-ია.</p>
+    <p class="aside">შედეგი შემოწმებულია 2026 წლის 23 ნოემბერს. 85 აბრუნებს <code>pass</code>-ს, 50 კი <code>fail</code>-ს.</p>
+
+    <h2><span class="num">02</span>Azure Functions</h2>
+    <p>Azure Function არის მეთოდი, რომელსაც შემომავალი მოთხოვნა იძახებს. ახალი C# ფუნქცია isolated worker-ში ეშვება. ეს თქვენი კოდია და ჰოსტის პროცესის გვერდით, ცალკე პროცესში მუშაობს.</p>
+    <p>in-process მოდელის მხარდაჭერა 2026 წლის 10 ნოემბერს დასრულდა. ახალი პროექტი ამ მოდელზე აღარ იწყება. Functions 4.x-ის isolated worker .NET 10-ს იღებს.</p>
+    <p>.NET 10 Linux-ის Consumption გეგმაზე არ ეშვება. Linux-ზე მისთვის საჭირო გეგმა Flex Consumption-ია.</p>
+    <pre><code>[Function("Grade")]
+public IActionResult Run(
+    [HttpTrigger(AuthorizationLevel.Anonymous, "get")] HttpRequest req)
+{
+    return new OkObjectResult(GradeApi.Result(85));
+}</code></pre>
+    <p>დღევანდელი ლაბორატორია ამ ატრიბუტს არ იყენებს. იგივე <code>Result</code> ჩვეულებრივ ვებ პროექტში წერია, რათა დარბაზს Azure-ის ანგარიში არ დასჭირდეს. კვირა 3-ის კონტეინერი isolated worker-შიც იგივე <code>IServiceCollection</code>-ია.</p>
+    <p class="aside"><a href="https://learn.microsoft.com/en-us/azure/azure-functions/dotnet-isolated-process-guide">Guide for running C# Azure Functions in an isolated worker process</a>.</p>
+
+    <h2><span class="num">03</span>AWS Lambda</h2>
+    <p>Lambda იგივე იდეაა და სხვა ჰოსტზე ეშვება. მოვლენა მოდის, ჰოსტი ერთ მეთოდს იძახებს. მეთოდი პასუხს აბრუნებს, ან მას დრო ეწურება.</p>
+    <p>2026 წლის runtime-ის ცხრილში .NET 10-ის იდენტიფიკატორი <code>dotnet10</code>-ია. მხარდაჭერა 2028 წლის 14 ნოემბრამდე გრძელდება. ეს .NET 10-ის LTS ვადას ემთხვევა.</p>
+    <pre><code>public sealed class GradeHandler
+{
+    public string HandleRequest(int score) =&gt; GradeApi.Result(score);
+}</code></pre>
+    <p>ჰოსტს მეთოდის მისამართს სტრიქონით აძლევთ. ფორმა არის <code>Assembly::Namespace.Class::Method</code>. ამ კლასისთვის სტრიქონი ასეთია: <code>Grades.Api::Grades.Api.GradeHandler::HandleRequest</code>.</p>
+    <p>ეს კლასი ლაბორატორიის პროექტში არ შედის. <code>Amazon.Lambda.Core</code> დღეს არ ვაყენებთ. წესი მაინც იგივე <code>Result</code>-ია.</p>
+    <p class="aside">runtime: <a href="https://docs.aws.amazon.com/lambda/latest/dg/lambda-runtimes.html">Lambda runtimes</a>. handler: <a href="https://docs.aws.amazon.com/lambda/latest/dg/csharp-handler.html">Define Lambda handler in C#</a>.</p>
+
+    <section class="quiz" data-quiz data-answer="b">
+      <p class="prompt">ახალი C# Azure Function სად ეშვება?</p>
+      <div class="choices">
+        <button type="button" data-choice="a" data-why="in-process მოდელის მხარდაჭერა 2026 წლის 10 ნოემბერს დასრულდა. ახალი ფუნქცია isolated worker-შია.">ჰოსტის პროცესში, in-process მოდელით</button>
+        <button type="button" data-choice="b" data-why="სწორია. isolated worker თქვენს კოდს ჰოსტისგან ცალკე პროცესში აშვებს.">ცალკე პროცესში, isolated worker-ით</button>
+        <button type="button" data-choice="c" data-why="dotnet10 AWS Lambda-ს runtime-ია. Azure Function-ის მოდელი isolated worker-ია.">Lambda-ს dotnet10 runtime-ზე</button>
+        <button type="button" data-choice="d" data-why="Deployment Pod-ების რაოდენობას იცავს. Azure Function-ის შესრულების მოდელი isolated worker-ია.">კლასტერში, Deployment-ის ორ რეპლიკად</button>
+      </div>
+      <p class="feedback" hidden></p>
+    </section>
+
+    <h2><span class="num">04</span>Docker</h2>
+    <p>image აწყობილი პროგრამაა. container ამ image-ის ერთი გაშვებული ასლია. <code>docker build</code> image-ს აწყობს. <code>docker run</code> container-ს იწყებს.</p>
+    <pre><code>FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+WORKDIR /src
+COPY . .
+RUN dotnet publish -c Release -o /app
+
+FROM mcr.microsoft.com/dotnet/aspnet:10.0
+WORKDIR /app
+COPY --from=build /app .
+ENTRYPOINT ["dotnet", "Grades.Api.dll"]</code></pre>
+    <p>პირველი image SDK-ს შეიცავს და პროგრამას აწყობს. მეორე image მხოლოდ გასაშვებ runtime-ს შეიცავს. მასში გამოქვეყნებული ფაილები შედიან. SDK ამ image-ში აღარ არის.</p>
+    <p>ლოკალური <code>dotnet run</code> პორტ 5088-ს <code>launchSettings.json</code>-იდან იღებს. container-ში ეს ფაილი აღარ გამოიყენება. Microsoft-ის <code>aspnet</code> image 8080-ზე უსმენს, რადგან პროგრამამ პორტი კოდში არ დაასახელა.</p>
+    <p class="aside"><a href="https://learn.microsoft.com/en-us/dotnet/core/docker/introduction">Introduction to .NET and Docker</a>. image-ის მაგალითი: <a href="https://learn.microsoft.com/en-us/aspnet/core/host-and-deploy/docker/building-net-docker-images?view=aspnetcore-10.0">Run an ASP.NET Core app in Docker</a>.</p>
+
+    <section class="quiz" data-quiz data-answer="d">
+      <p class="prompt">docker build რას აწყობს?</p>
+      <div class="choices">
+        <button type="button" data-choice="a" data-why="გაშვებული container docker run-ის შედეგია. build image-ს აწყობს.">გაშვებულ container-ს ამ მანქანაზე</button>
+        <button type="button" data-choice="b" data-why="რეპლიკების რიცხვს Deployment იცავს. build image-ს აწყობს.">Deployment-ს ორი მზა რეპლიკით</button>
+        <button type="button" data-choice="c" data-why="ერთი მისამართი Gateway-ის საქმეა. build image-ს აწყობს.">კლიენტის ერთ შესასვლელ მისამართს</button>
+        <button type="button" data-choice="d" data-why="სწორია. docker build image-ს აწყობს. container ამ image-იდან ეშვება.">image-ს, საიდანაც container ეშვება</button>
+      </div>
+      <p class="feedback" hidden></p>
+    </section>
+
+    <h2><span class="num">05</span>Kubernetes</h2>
+    <p>Pod არის უმცირესი ერთეული, რომელსაც Kubernetes უშვებს. ჩვეულებრივ ერთ Pod-ში ერთი container დგას. Pod-ებს ხელით არ ქმნით.</p>
+    <p>Deployment წერს, რამდენი Pod გინდათ, და ამ რიცხვს ადარებს იმას, რაც გაშვებულია. ჩვენს ფაილში რიცხვი 2-ია. ველების სახელები Kubernetes-ის nginx-ის მაგალითიდანაა. image-ის სახელი და პორტი ჩვენი მაგალითისაა.</p>
+    <pre><code>apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: grades
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: grades
+  template:
+    metadata:
+      labels:
+        app: grades
+    spec:
+      containers:
+      - name: grades
+        image: grades:1.0
+        ports:
+        - containerPort: 8080</code></pre>
+    <p><code>selector</code> და Pod-ის <code>labels</code> ერთმანეთს უნდა ემთხვეოდეს. აქ ორივე <code>app: grades</code>-ია. <code>kubectl</code> დღეს არ ვუშვებთ.</p>
+    <p class="aside">Pod: <a href="https://kubernetes.io/docs/concepts/workloads/pods/">Pods</a>. Deployment: <a href="https://kubernetes.io/docs/concepts/workloads/controllers/deployment/">Deployments</a>.</p>
+
+    <h2><span class="num">06</span>სერვისი და Gateway</h2>
+    <p>Microsoft microservice-ს ასე განმარტავს. არქიტექტურა პატარა, დამოუკიდებელი სერვისების ერთობლიობაა. თითოეული სერვისი ერთ ბიზნეს-შესაძლებლობას ფარავს და საკუთარი საზღვარი აქვს.</p>
+    <p>ქულების სერვისს საკუთარი ბაზა აქვს. სტუდენტების სერვისი იმ ცხრილს არ კითხულობს. კვირა 3-ის წესი აქაც მოქმედებს: სერვისი მეზობლის კონკრეტულ ცხრილს არ ასახელებს.</p>
+    <p>API Gateway კლიენტისთვის ერთი მისამართია. კლიენტი ხუთი სერვისის მისამართს ცალ-ცალკე არ იმახსოვრებს. Gateway მოთხოვნას უკანა სერვისზე გადაამისამართებს.</p>
+    <p>.NET-ში ეს კარი YARP-ით იწერება. რეგისტრაცია <code>AddReverseProxy()</code>-ით იწერება, ბოლო ხაზი კი <code>MapReverseProxy()</code>-ია. Azure API Management და Amazon API Gateway იგივე კარის მზა ჰოსტებია. დღეს არც ერთს არ ვხსნით.</p>
+    <p>ერთი Gateway, რომელიც ყველა სერვისს ერთად ემსახურება, ახალ მონოლითად იქცევა. Microsoft ამ კარს კლიენტის ტიპის მიხედვით ყოფს.</p>
+    <p class="aside">განმარტება: <a href="https://learn.microsoft.com/en-us/azure/architecture/guide/architecture-styles/microservices">Microservices architecture style</a>. კარი: <a href="https://learn.microsoft.com/en-us/dotnet/architecture/microservices/architect-microservice-container-applications/direct-client-to-microservice-communication-versus-the-api-gateway-pattern">API gateway pattern</a>. YARP: <a href="https://learn.microsoft.com/en-us/aspnet/core/fundamentals/servers/yarp/yarp-overview?view=aspnetcore-10.0">Overview of YARP</a>.</p>
+
+    <section class="quiz" data-quiz data-answer="a">
+      <p class="prompt">კლიენტი ხუთ სერვისს იძახებს. რა დგას მის წინ?</p>
+      <div class="choices">
+        <button type="button" data-choice="a" data-why="სწორია. Gateway კლიენტის ერთ მისამართს უკანა სერვისებზე გადაამისამართებს.">Gateway ერთ მისამართს უკანა სერვისებზე გადაამისამართებს</button>
+        <button type="button" data-choice="b" data-why="Pod ჩვეულებრივ ერთ container-ს შეიცავს. კლიენტის ერთი მისამართი Gateway-ია.">Pod ერთ container-ს ერთ კვანძზე ათავსებს</button>
+        <button type="button" data-choice="c" data-why="image აწყობილი პროგრამაა. კლიენტის წინ Gateway დგას.">image პროგრამას ფაილად აწყობს და ინახავს</button>
+        <button type="button" data-choice="d" data-why="replica იმავე Pod-ის კიდევ ერთი ასლია. კლიენტის წინ Gateway დგას.">replica იმავე Pod-ს კლასტერში კიდევ ამატებს</button>
+      </div>
+      <p class="feedback" hidden></p>
+    </section>
+
+    <section class="quiz" data-quiz data-answer="c">
+      <p class="prompt">ქულების სერვისი რას ფლობს?</p>
+      <div class="choices">
+        <button type="button" data-choice="a" data-why="საერთო ბაზა სერვისებს ერთმანეთზე ამაგრებს. ქულების სერვისს საკუთარი ბაზა აქვს.">ყველა სერვისის ერთ საერთო ბაზას</button>
+        <button type="button" data-choice="b" data-why="ფანჯარა კლიენტია. სერვისი საკუთარ მონაცემს ფლობს.">მხოლოდ კლიენტის ეკრანის ერთ ფანჯარას</button>
+        <button type="button" data-choice="c" data-why="სწორია. სერვისი დამოუკიდებელია, ერთ შესაძლებლობას ფარავს და საკუთარ მონაცემს ფლობს.">საკუთარ მონაცემს და საკუთარ საზღვარს</button>
+        <button type="button" data-choice="d" data-why="საბოლოო image runtime-ს იღებს, SDK-ს კი არა. სერვისი მონაცემს ფლობს.">image-ში ჩალაგებულ მთელ .NET SDK-ს</button>
+      </div>
+      <p class="feedback" hidden></p>
+    </section>
+
+    <h3>დააჭირეთ იმ რიგით, რომლითაც მოთხოვნა მიდის</h3>
+    <div class="runner" data-runner data-steps="method,image,replicas,door" data-done="კლიენტი ერთ კარზე შედის. უკან ორი Pod დგას, და თითოეულში იგივე მეთოდი მუშაობს." data-retry="ეს რიგითობა მოთხოვნას ბოლომდე ვერ მიჰყავს. წაიკითხეთ ლოგი და თავიდან სცადეთ.">
+      <div class="runner-choices">
+        <button type="button" data-step="door" data-ok="Gateway კლიენტის მისამართი გახდა." data-bad="კარი ბოლოს ემატება, როცა უკან სერვისი უკვე მზადაა.">დასვით Gateway</button>
+        <button type="button" data-step="replicas" data-ok="Deployment ორ Pod-ს იცავს." data-bad="რეპლიკა image-ის შემდეგ იწერება.">დაწერეთ replicas: 2</button>
+        <button type="button" data-step="image" data-ok="წესი image-ში შევიდა." data-bad="ჯერ წესი უნდა არსებობდეს, მერე image.">აწყეთ image</button>
+        <button type="button" data-step="method" data-ok="Result წესი დაიწერა." data-bad="ჯერ ქულის წესი იწერება.">დაწერეთ Result</button>
+      </div>
+      <ol class="runner-log"></ol>
+      <p class="runner-result" role="status"></p>
+      <button type="button" class="reset">თავიდან</button>
+    </div>
+
+    <h2><span class="num">07</span>ლაბორატორია</h2>
+    <pre><code>dotnet new web -n Grades.Api -f net10.0 --no-https
+cd Grades.Api</code></pre>
+    <p><code>Program.cs</code> ჩაანაცვლეთ ზემოთ ნაჩვენები <code>MapGet</code>-ით. <code>GradeApi.cs</code>-ში დაწერეთ <code>Result</code> და <code>record GradeView(int Score, string Result)</code>. <code>Properties/launchSettings.json</code>-ში <code>applicationUrl</code> გახადეთ <code>http://localhost:5088</code>.</p>
+    <pre><code>dotnet run</code></pre>
+    <p>მეორე ტერმინალში:</p>
+    <pre><code>curl http://localhost:5088/grades/85
+curl http://localhost:5088/grades/50</code></pre>
+    <p>პირველი პასუხი <code>pass</code>-ია, მეორე კი <code>fail</code>. Dockerfile ზემოთ მოცემული ტექსტით შეინახეთ. <code>docker build</code> მხოლოდ მაშინ გაუშვით, თუ Docker უკვე დაყენებული გაქვთ.</p>
+
+    <form class="checker" data-need="MapGet|MapGet,GradeApi.Result|Result,mcr.microsoft.com/dotnet/sdk:10.0|SDK image,mcr.microsoft.com/dotnet/aspnet:10.0|runtime image,ENTRYPOINT|ENTRYPOINT" data-done="ხუთივე ნაწილი ადგილზეა. გაუშვით dotnet run და ორი curl.">
+      <p>ჩასვით <code>Program.cs</code> და Dockerfile ერთად.</p>
+      <textarea spellcheck="false" aria-label="Program.cs და Dockerfile"></textarea>
+      <button type="submit">შეამოწმეთ</button>
+      <ul class="checker-list"></ul>
+      <p class="checker-result" role="status"></p>
+    </form>
+
+    <ol class="ticks" data-store="week-06">
+      <li><label><input type="checkbox"> <span><code>dotnet run</code> უსმენს <code>http://localhost:5088</code>-ზე.</span></label></li>
+      <li><label><input type="checkbox"> <span><code>/grades/85</code> აბრუნებს <code>pass</code>-ს და <code>/grades/50</code> აბრუნებს <code>fail</code>-ს.</span></label></li>
+      <li><label><input type="checkbox"> <span>Dockerfile შეიცავს <code>sdk:10.0</code>-ს და <code>aspnet:10.0</code>-ს.</span></label></li>
+      <li><label><input type="checkbox"> <span>სავალდებულო არ არის. <code>docker build -t grades:1.0 .</code> image-ს აწყობს.</span></label></li>
+    </ol>
+
+    <h2><span class="num">08</span>მოკლე შეჯამება</h2>
+    <ol>
+      <li>ახალი C# Azure Function isolated worker-ში ეშვება. in-process მოდელი 2026 წლის 10 ნოემბერს დასრულდა.</li>
+      <li>Lambda-ს .NET 10 runtime არის <code>dotnet10</code>. მეთოდის მისამართი არის <code>Assembly::Namespace.Class::Method</code>.</li>
+      <li><code>docker build</code> image-ს აწყობს. <code>docker run</code> container-ს იწყებს. საბოლოო image runtime-ს შეიცავს.</li>
+      <li>Pod ჩვეულებრივ ერთ container-ს შეიცავს. Deployment რეპლიკების რიცხვს იცავს.</li>
+      <li>სერვისს საკუთარი მონაცემი აქვს. Gateway კლიენტისთვის ერთი მისამართია.</li>
+    </ol>
+    <p>რუკა ერთ გვერდზე: <a href="../reference/cloud.html">ცნობარი</a>. კვირა 8 შუალედური გამოცდაა. შემდეგი გაკვეთილი: <a href="0007-data.html">მონაცემები</a>.</p>
+
+    <h3>წაიკითხეთ პირველწყარო</h3>
+    <p>ჯერ წაიკითხეთ <a href="https://learn.microsoft.com/en-us/azure/azure-functions/dotnet-isolated-process-guide">isolated worker-ის გვერდი</a>. იქ წერია, რატომ ეშვება ახალი ფუნქცია ცალკე პროცესში და რომელი .NET რომელ გეგმაზე მუშაობს.</p>
+    <p>გაუგებარი ადგილი ლექტორს ჰკითხეთ. თუ გინდათ ჰკითხოთ, ერთი Gateway ხუთ სერვისს ჰყოფნის თუ არა, კითხვა <a href="https://www.reddit.com/r/dotnet/">r/dotnet</a>-ზე დასვით და დაწერეთ, კლიენტი ერთია თუ ხუთი.</p>
+  </main>
+
+  <script src="../assets/quiz.js"></script>
+</body>
+</html>

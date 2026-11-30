@@ -175,3 +175,93 @@ _Avoid_: `ForeColor` or a hex color chosen in the click handler
 **PropertyChanged**:
 The event a view model raises so a binding can refresh one named property.
 _Avoid_: naming a label, button, or window
+
+## Async
+
+**await**:
+The point where a method pauses until a job finishes, and the thread can do other work.
+_Avoid_: `.Result`, `.Wait()`, `Thread.Sleep`
+
+**Task**:
+The object that represents a job which finishes later.
+_Avoid_: thread, when you mean the job
+
+**WhenAll**:
+One await for several jobs that have already been started.
+_Avoid_: three awaits in a row, when the jobs do not depend on each other
+
+**Parallel.ForEach**:
+A synchronous loop split across the cores of this machine.
+_Avoid_: `async` lambda. That body returns a `Task` which `Parallel.ForEach` does not await
+
+**Parallel.ForEachAsync**:
+A loop whose body is asynchronous, and which waits for every body.
+_Avoid_: `Parallel.ForEach`, when the body awaits
+
+**ValueTask**:
+A job that is often already finished. The caller awaits one instance once.
+_Avoid_: the default return type. That remains `Task`
+
+**Span**:
+A window over existing memory. It is a `ref struct`.
+_Avoid_: a copy, a class field, a value kept across `await`
+
+## Cloud
+
+**isolated worker**:
+The separate process that runs a new C# Azure Function.
+_Avoid_: in-process. Support for that model ended on 10 November 2026
+
+**image**:
+The built program that `docker build` leaves behind.
+_Avoid_: container, for the file
+
+**container**:
+One run of an image.
+_Avoid_: კონტეინერი. In this course that word is `IServiceProvider`
+
+**Pod**:
+The smallest thing Kubernetes runs. The usual Pod wraps one container.
+_Avoid_: Deployment, when you mean the single running copy
+
+**Deployment**:
+The Kubernetes object that keeps the number of Pods you wrote.
+_Avoid_: image
+
+**microservice**:
+A service that owns one business capability and its own data.
+_Avoid_: a class, when you mean a process with its own database
+
+**API Gateway**:
+The one address a client calls. It routes that call to a service.
+_Avoid_: the service's own URL, when the client is the caller
+
+## Data
+
+**EF Core**:
+The library where the class is the source and EF writes the SQL.
+_Avoid_: Dapper, when the class is the source
+
+**tracking**:
+EF remembering an object so `SaveChanges` can write the fields that changed.
+_Avoid_: `AsNoTracking`, when you intend to save
+
+**AsNoTracking**:
+A read that does not remember the object. A later edit is not saved.
+_Avoid_: tracking, when the screen only displays the row
+
+**Dapper**:
+The library where the SQL is the source and Dapper fills the object.
+_Avoid_: EF Core, when you wrote the SQL
+
+**CQRS**:
+A split between a command that changes data and a query that does not.
+_Avoid_: a second database. This course keeps one SQLite file
+
+**MongoDB**:
+A store of documents. Two documents in one collection need not share every field.
+_Avoid_: a table, when the shape varies
+
+**Redis**:
+A store of keys. A cache entry can expire. The kept copy stays in SQLite.
+_Avoid_: the only copy of a grade

@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="GradeSpeed.Tests/GradeSpeed.Tests.csproj" />
+  <Project Path="GradeSpeed/GradeSpeed.csproj" />
+</Solution>

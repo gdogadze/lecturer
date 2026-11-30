@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ცნობარი. Cloud</title>
+  <link rel="stylesheet" href="../assets/course.css">
+</head>
+<body>
+  <header class="mast">
+    <div class="mast-inner">
+      <p class="mast-kicker">COMP M205-1 · ცნობარი</p>
+      <h1>Cloud, ერთ გვერდზე</h1>
+      <p class="mast-lead">კვირა 6 და 7. წესი ერთია. იცვლება ის, ვინ იძახებს.</p>
+    </div>
+  </header>
+  <nav class="crumbs">
+    <a href="../index.html">კურსი</a>
+    <a href="../lessons/0006-cloud.html">გაკვეთილი</a>
+    <a href="async.html">ცნობარი: async</a>
+    <a href="data.html">ცნობარი: მონაცემები</a>
+  </nav>
+  <main class="sheet">
+    <h2>ექვსი სახელი</h2>
+    <table>
+      <thead><tr><th></th><th>რა არის</th></tr></thead>
+      <tbody>
+        <tr><td>Azure Functions</td><td>მეთოდი, რომელსაც მოთხოვნა აღვიძებს. ახალი C# კოდი isolated worker-შია</td></tr>
+        <tr><td>AWS Lambda</td><td>იგივე მეთოდი <code>dotnet10</code> runtime-ზე. მისამართი <code>Assembly::Namespace.Class::Method</code></td></tr>
+        <tr><td>image</td><td><code>docker build</code>-ის შედეგი</td></tr>
+        <tr><td>container</td><td>image-ის ერთი გაშვება. <code>docker run</code></td></tr>
+        <tr><td>Deployment</td><td>Pod-ების რიცხვი, რომელსაც Kubernetes ინახავს</td></tr>
+        <tr><td>API Gateway</td><td>კლიენტის ერთი მისამართი</td></tr>
+      </tbody>
+    </table>
+    <p>in-process მოდელის მხარდაჭერა 10 ნოემბერს 2026 დასრულდა. <code>dotnet10</code>-ის ვადა Lambda-ზე 14 ნოემბერი 2028-ია.</p>
+    <p class="aside"><a href="https://learn.microsoft.com/en-us/azure/azure-functions/dotnet-isolated-process-guide">Isolated worker</a></p>
+
+    <h2>პორტი</h2>
+    <table>
+      <thead><tr><th>სად</th><th>პორტი</th><th>ვინ წერს</th></tr></thead>
+      <tbody>
+        <tr><td><code>dotnet run</code></td><td>5088</td><td><code>launchSettings.json</code></td></tr>
+        <tr><td>container</td><td>8080</td><td><code>aspnet:10.0</code> image</td></tr>
+      </tbody>
+    </table>
+    <pre><code>curl http://localhost:5088/grades/85
+{"score":85,"result":"pass"}</code></pre>
+
+    <h2>სერვისი</h2>
+    <p>სერვისს საკუთარი მონაცემი აქვს. Gateway ამ მონაცემის მისამართს კლიენტს არ აჩვენებს. YARP-ის ორი ხაზია <code>AddReverseProxy()</code> და <code>MapReverseProxy()</code>.</p>
+  </main>
+</body>
+</html>

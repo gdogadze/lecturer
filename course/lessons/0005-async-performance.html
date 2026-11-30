@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>კვირა 5. ასინქრონული პროგრამირება</title>
+  <link rel="stylesheet" href="../assets/course.css">
+</head>
+<body>
+  <header class="mast">
+    <div class="mast-inner">
+      <p class="mast-kicker">სოხუმის სახელმწიფო უნივერსიტეტი · ინფორმატიკა · COMP M205-1</p>
+      <p class="mast-week">კვირა 5 · ლექცია 2 სთ · ლაბორატორია 1 სთ</p>
+      <h1>ასინქრონული პროგრამირება და მაღალი წარმადობა</h1>
+    </div>
+  </header>
+
+  <nav class="crumbs">
+    <a href="../index.html">კურსი</a>
+    <a href="0004-windows-ui.html">წინა: ფანჯარა</a>
+    <a href="0006-cloud.html">შემდეგი: Cloud</a>
+    <a href="../reference/async.html">ცნობარი</a>
+  </nav>
+
+  <main class="sheet">
+    <p class="lead">async/await, Task Parallel Library, Parallel.ForEach, Span&lt;T&gt; და ValueTask.</p>
+    <p>ქულას ორი მიზეზის გამო ელოდებით. ან ქსელს ჯერ არ უპასუხია, ან პროცესორზე გამოთვლა ჯერ არ დასრულებულა. ამ ორ ლოდინს სხვადასხვა კოდი სჭირდება.</p>
+
+    <details class="lecturer">
+      <summary>ლექტორისთვის</summary>
+      <p>სილაბუსის მე-5 კვირაა. SIMD და Unsafe მე-10 კვირისთვის რჩება. დღეს Span არსებული მასივის ფანჯარაა. ValueTask კი ისეთი პასუხია, რომელიც ხშირად უკვე მზადაა.</p>
+      <p>თუ დრო არ ეყოფა, გაიარეთ მხოლოდ await, WhenAll, Parallel.ForEach და Span-ის CS4007. ValueTask ერთ წინადადებაში თქვით. ConfigureAwait მხოლოდ მაშინ ახსენეთ, როცა ვინმე იკითხავს. ამ კურსზე ის არც კონსოლში იწერება და არც ASP.NET Core-ის აპში. <code>ConfigureAwait(false)</code> ბიბლიოთეკის კოდში იწერება.</p>
+      <p>კოდი შემოწმებულია 2026 წლის 23 ნოემბერს. <code>dotnet run</code> ოთხ სტრიქონს ბეჭდავს: <code>10, 20, 30</code>, შემდეგ <code>4</code>, <code>245</code> და <code>85</code>.</p>
+    </details>
+
+    <h2><span class="num">01</span>ორი ლოდინი</h2>
+    <p><code>async</code> მეთოდში <code>await</code>-ის დაწერის საშუალებას იძლევა. პირველ await-მდე მეთოდი ჩვეულებრივად მუშაობს. თუ საქმე უკვე დასრულებულია, მეთოდი არ ჩერდება.</p>
+    <p><code>await</code> ამ მეთოდს აჩერებს და thread-ს სხვა საქმისთვის ათავისუფლებს. ასე იწერება ქსელის პასუხის, ფაილის და ბაზის მოლოდინი. დღევანდელ მაგალითში ქსელის ადგილას <code>Task.Delay</code> დგას.</p>
+    <p><code>Parallel.ForEach</code> ერთ ციკლს რამდენიმე ბირთვზე ანაწილებს. ციკლის სხეული სინქრონულია. ათასი ქულის ჯამი სწორედ ასე ითვლება.</p>
+    <p><code>Task.Run</code> პროცესორის საქმეს thread pool-ზე გადააქვს. ფანჯრის აპში ის დაწკაპუნების thread-ს ათავისუფლებს, რომ ინტერფეისი არ გაიყინოს. დღევანდელი მაგალითი კონსოლია და ფანჯარა არ აქვს, ამიტომ ლაბორატორიაში <code>Task.Run</code> არ იწერება.</p>
+    <p class="aside"><a href="https://learn.microsoft.com/en-us/dotnet/csharp/asynchronous-programming/async-scenarios">Asynchronous programming scenarios</a>. TPL: <a href="https://learn.microsoft.com/en-us/dotnet/standard/parallel-programming/task-parallel-library-tpl">Task Parallel Library</a>.</p>
+
+    <h2><span class="num">02</span>სამი ქულა ერთად</h2>
+    <p>ერთი ქულის წამოღება 20 მილიწამს ელოდება და <code>id * 10</code>-ს აბრუნებს. თუ token გაუქმებულია, ეს ლოდინი <code>OperationCanceledException</code>-ით წყდება.</p>
+    <pre><code>public static async Task&lt;int&gt; LoadScoreAsync(int id, CancellationToken token)
+{
+    await Task.Delay(20, token);
+    return id * 10;
+}</code></pre>
+    <p>სამი გამოძახება ჯერ იწყება და მერე ერთად სრულდება. <code>Task.WhenAll</code> სამივეს ელოდება. სამი <code>await</code> რიგრიგობით 60 მილიწამს წაიღებდა. აქ სამივე ლოდინი ერთდროულად მიმდინარეობს.</p>
+    <pre><code>Task&lt;int&gt;[] jobs =
+[
+    LoadScoreAsync(ids[0], token),
+    LoadScoreAsync(ids[1], token),
+    LoadScoreAsync(ids[2], token)
+];
+int[] scores = await Task.WhenAll(jobs);</code></pre>
+    <p><code>ids</code> არის <code>[1, 2, 3]</code>. შედეგი არის <code>10, 20, 30</code>.</p>
+    <p>მეთოდი, რომელიც საქმეს იწყებს და <code>Task</code>-ს აბრუნებს, სახელს <code>Async</code>-ით ამთავრებს. <code>async void</code> მხოლოდ event handler-ისთვის იწერება. კონსოლში მეთოდი <code>Task</code>-ს აბრუნებს, რათა გამონაკლისი გამოძახების ადგილამდე მივიდეს.</p>
+    <p><code>.Result</code>, <code>.Wait()</code> და <code>Thread.Sleep</code> thread-ს აჩერებს. მათ ნაცვლად იწერება <code>await</code>, <code>await Task.WhenAll</code> და <code>await Task.Delay</code>.</p>
+    <p class="aside">დაბრუნების ტიპები: <a href="https://learn.microsoft.com/en-us/dotnet/csharp/asynchronous-programming/async-return-types">Async return types</a>. WhenAll: <a href="https://learn.microsoft.com/en-us/dotnet/standard/asynchronous-programming-patterns/consuming-the-task-based-asynchronous-pattern">Consuming the Task-based Asynchronous Pattern</a>.</p>
+
+    <section class="quiz" data-quiz data-answer="a">
+      <p class="prompt">ქსელის პასუხს ელოდებით. რომელი ფორმაა სწორი?</p>
+      <div class="choices">
+        <button type="button" data-choice="a" data-why="სწორია. await მეთოდს აჩერებს და thread-ს სხვა საქმისთვის ათავისუფლებს.">await thread-ს არ აჩერებს</button>
+        <button type="button" data-choice="b" data-why="Result პასუხს იქვე ითხოვს და thread-ს აჩერებს. ქსელის მოლოდინი await-ით იწერება.">Result thread-ს ადგილზე აჩერებს</button>
+        <button type="button" data-choice="c" data-why="Sleep thread-ს აჩერებს. დროის მოლოდინი await Task.Delay-ით იწერება.">Sleep thread-ს ადგილზე აჩერებს</button>
+        <button type="button" data-choice="d" data-why="async void მხოლოდ event handler-ისთვისაა. კონსოლის მეთოდი Task-ს აბრუნებს, რათა გამონაკლისი დაიჭიროთ.">void მეთოდი გამონაკლისს ვერ აბრუნებს</button>
+      </div>
+      <p class="feedback" hidden></p>
+    </section>
+
+    <h2><span class="num">03</span>ციკლი ბირთვებზე</h2>
+    <p>ოთახის ქულებია <code>[70, 85, 90, 60, 40]</code>. გავლილი ქულა 51 და მეტია. ასეთი ქულა ოთხია.</p>
+    <pre><code>int passed = 0;
+Parallel.ForEach(scores, score =&gt;
+{
+    if (score &gt;= 51) Interlocked.Increment(ref passed);
+});</code></pre>
+    <p>სხეული რამდენიმე thread-ზე ერთდროულად მუშაობს. <code>passed++</code> რიცხვს კარგავს, როცა ორი thread ერთსა და იმავე მნიშვნელობას კითხულობს. <code>Interlocked.Increment</code> ერთს ამატებს ისე, რომ ეს ორი წაკითხვა ერთმანეთს არ ეჯახება.</p>
+    <p><code>Parallel.ForEach</code> <code>void</code> სხეულს იღებს. <code>async</code> ლამბდა <code>Task</code>-ს აბრუნებს, ForEach კი ამ Task-ს არ ელოდება. თუ ციკლი ქსელს ელოდება, ის <code>Parallel.ForEachAsync</code>-ით იწერება. ეს მეთოდი თითოეულ სხეულს ელოდება.</p>
+    <pre><code>await Parallel.ForEachAsync(ids, token, async (id, inner) =&gt;
+{
+    await LoadScoreAsync(id, inner);
+});</code></pre>
+    <p class="aside"><a href="https://learn.microsoft.com/en-us/dotnet/standard/parallel-programming/how-to-write-a-simple-parallel-foreach-loop">How to write a simple Parallel.ForEach loop</a>. ასინქრონული სხეული: <a href="https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.parallel.foreachasync">Parallel.ForEachAsync</a>.</p>
+
+    <section class="quiz" data-quiz data-answer="c">
+      <p class="prompt">ათასი ქულის ჯამი ბირთვებზე ითვლება. რას ირჩევთ?</p>
+      <div class="choices">
+        <button type="button" data-choice="a" data-why="await ქსელის და ფაილის მოლოდინია. პროცესორის ციკლს ის ბირთვებზე არ ანაწილებს.">await ქსელის პასუხს ელოდება</button>
+        <button type="button" data-choice="b" data-why="Span არსებული მეხსიერების ფანჯარაა. ჯამს ბირთვებზე Parallel.ForEach ანაწილებს.">Span მეხსიერების ფანჯარაა</button>
+        <button type="button" data-choice="c" data-why="სწორია. Parallel.ForEach სინქრონულ ციკლს რამდენიმე ბირთვზე ანაწილებს.">Parallel.ForEach ციკლს ბირთვებზე ანაწილებს</button>
+        <button type="button" data-choice="d" data-why="ValueTask მზა პასუხისთვისაა. ათასი ქულის ჯამი Parallel.ForEach-ის საქმეა.">ValueTask მზა პასუხისთვისაა</button>
+      </div>
+      <p class="feedback" hidden></p>
+    </section>
+
+    <h3>დააჭირეთ იმ რიგით, რომლითაც WhenAll მუშაობს</h3>
+    <div class="runner" data-runner data-steps="start,whenall,read" data-done="სამი საქმე ერთად დასრულდა. შედეგი 10, 20 და 30-ია." data-retry="ეს რიგითობა შედეგამდე ვერ მიგიყვანთ. წაიკითხეთ ლოგი და თავიდან სცადეთ.">
+      <div class="runner-choices">
+        <button type="button" data-step="read" data-ok="მასივი წაკითხულია." data-bad="მასივი WhenAll-ის შემდეგ იკითხება. საქმე ჯერ არ დასრულებულა.">წაიკითხეთ მასივი</button>
+        <button type="button" data-step="start" data-ok="სამი LoadScoreAsync დაიწყო." data-bad="ჯერ სამი საქმე უნდა დაიწყოს.">დაიწყეთ სამი საქმე</button>
+        <button type="button" data-step="whenall" data-ok="WhenAll სამივეს დაელოდა." data-bad="WhenAll საქმის დაწყების შემდეგ და წაკითხვამდე მოდის.">დაელოდეთ WhenAll-ს</button>
+      </div>
+      <ol class="runner-log"></ol>
+      <p class="runner-result" role="status"></p>
+      <button type="button" class="reset">თავიდან</button>
+    </div>
+
+    <h2><span class="num">04</span>ValueTask</h2>
+    <p>ჩვეულებრივი ასინქრონული მეთოდი <code>Task</code>-ს აბრუნებს. <code>Task</code> კლასია, ამიტომ სწრაფ შემთხვევაშიც კი ახალ ობიექტს ქმნის.</p>
+    <p><code>ValueTask</code> მაშინ გამოდგება, როცა პასუხი ხშირად უკვე ხელთ გაქვთ. ქეშში ნაპოვნი 85 ახალ <code>Task</code>-ს არ ქმნის. თუ გასაღები ქეშში არ არის, <code>ValueTask</code> ჩვეულებრივ <code>Task</code>-ს ფუთავს.</p>
+    <pre><code>if (cache.TryGetValue(id, out int score))
+    return new ValueTask&lt;int&gt;(score);
+
+return new ValueTask&lt;int&gt;(LoadScoreAsync(id, token));</code></pre>
+    <p>გამოძახების ადგილას <code>await</code> ერთხელ იწერება. იგივე ეგზემპლარზე მეორე <code>await</code>, მეორე <code>AsTask()</code> და დაუსრულებელი <code>.Result</code> დაუშვებელია. თუ პასუხი ორჯერ გჭირდებათ, ჯერ ერთხელ გამოიძახეთ <code>AsTask()</code> და მერე ის <code>Task</code> წაიკითხეთ.</p>
+    <p>სანამ არ გაზომავთ, მეთოდი <code>Task</code>-ს აბრუნებს. ValueTask ნაგულისხმევი არჩევანი არ არის.</p>
+    <p class="aside"><a href="https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.valuetask-1?view=net-10.0">ValueTask&lt;TResult&gt;</a>. წესი CA2012: <a href="https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca2012">Use ValueTasks correctly</a>.</p>
+
+    <section class="quiz" data-quiz data-answer="b">
+      <p class="prompt">ქეშში ნაპოვნი ქულა ValueTask-ით ბრუნდება. რომელი მოხმარებაა სწორი?</p>
+      <div class="choices">
+        <button type="button" data-choice="a" data-why="ერთი ValueTask ერთხელ იკითხება. მეორე await შედეგს განუსაზღვრელს ხდის.">იგივე ეგზემპლარზე ორჯერ await</button>
+        <button type="button" data-choice="b" data-why="სწორია. გამოძახების ადგილას ValueTask პირდაპირ და ერთხელ იწერება await-ით.">პირდაპირ ერთი await</button>
+        <button type="button" data-choice="c" data-why="CA2012 ValueTask-ის ველში შენახვას აკრძალულ მოხმარებად თვლის. სწორია პირდაპირ await.">ველში შენახული ეგზემპლარი</button>
+        <button type="button" data-choice="d" data-why="Result დაუსრულებელ ValueTask-ზე დაუშვებელია. პასუხს await კითხულობს.">Result დაუსრულებელ ეგზემპლარზე</button>
+      </div>
+      <p class="feedback" hidden></p>
+    </section>
+
+    <h2><span class="num">05</span>Span</h2>
+    <p><code>ReadOnlySpan&lt;int&gt;</code> არსებული მასივის ნაწილს უყურებს და ახალ მასივს არ ქმნის. პირველი სამი ქულა <code>70 + 85 + 90</code>-ია, ანუ 245. ბოლო ორი, 60 და 40, ამ ფანჯარაში არ შედის.</p>
+    <pre><code>ReadOnlySpan&lt;int&gt; window = scores.AsSpan(0, count);
+int sum = 0;
+foreach (int score in window) sum += score;</code></pre>
+    <p><code>Span</code> <code>ref struct</code>-ია. ის კლასის ველში არ ინახება და იმავე ბლოკში <code>await</code>-ის საზღვარს ვერ კვეთს. კომპილატორი CS4007-ს წერს: <code>Instance of type 'System.ReadOnlySpan&lt;int&gt;' cannot be preserved across 'await' or 'yield' boundary.</code></p>
+    <p>ჯამი ჯერ ჩვეულებრივ <code>int</code>-ში ინახება, და ეს რიცხვი await-ის შემდეგაც რჩება. თუ ფანჯარა await-ის შემდეგაც გჭირდებათ, ტიპი <code>Memory&lt;T&gt;</code> უნდა იყოს. Span მე-10 კვირას, SIMD-თან ერთად, ისევ დაბრუნდება.</p>
+    <p class="aside"><a href="https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/ref-struct">ref struct types</a>. Span: <a href="https://learn.microsoft.com/en-us/dotnet/fundamentals/runtime-libraries/system-span%7Bt%7D">System.Span</a>.</p>
+
+    <section class="quiz" data-quiz data-answer="d">
+      <p class="prompt">Span და await ერთ ბლოკშია. რა ხდება?</p>
+      <div class="choices">
+        <button type="button" data-choice="a" data-why="Span სწორედ იმიტომ არსებობს, რომ ახალი მასივი არ შეიქმნას. აქ კომპილატორი CS4007-ს წერს.">კოდი ახალ მასივს ქმნის</button>
+        <button type="button" data-choice="b" data-why="ref struct კლასის ველში არ ინახება. ამ ბლოკის შეცდომა CS4007-ია.">Span კლასის ველში ინახება</button>
+        <button type="button" data-choice="c" data-why="await thread-ს მაშინ აჩერებს, როცა პროგრამა უკვე გაშვებულია. ეს კოდი ვერ კომპილირდება.">კოდი thread-ს აჩერებს</button>
+        <button type="button" data-choice="d" data-why="სწორია. ReadOnlySpan await-ის საზღვარს ვერ კვეთს და კომპილატორი CS4007-ს წერს.">კომპილაცია CS4007 შეცდომით ჩერდება</button>
+      </div>
+      <p class="feedback" hidden></p>
+    </section>
+
+    <h2><span class="num">06</span>ლაბორატორია</h2>
+    <p>კონსოლი ოთხ სტრიქონს ბეჭდავს. მესამე სტრიქონი Span-ის ჯამია. მეოთხე სტრიქონი ქეშში ნაპოვნი 85-ია.</p>
+    <pre><code>dotnet new console -n GradeSpeed -f net10.0
+cd GradeSpeed</code></pre>
+    <p><code>Program.cs</code> ამ ოთხი გამოძახების შედეგს ბეჭდავს. <code>Work.cs</code> ზემოთ ნაჩვენებ მეთოდებს იგივე სახელებით შეიცავს. ბოლოს გაუშვით <code>dotnet run</code>.</p>
+    <pre><code>int[] ids = [1, 2, 3];
+int[] loaded = await Work.LoadAllAsync(ids, CancellationToken.None);
+Console.WriteLine(string.Join(", ", loaded));
+
+int[] room = [70, 85, 90, 60, 40];
+Console.WriteLine(Work.CountPassed(room));
+Console.WriteLine(Work.SumFirst(room, 3));
+
+Dictionary&lt;int, int&gt; cache = new() { [7] = 85 };
+int cached = await Work.CachedScoreAsync(7, cache, CancellationToken.None);
+Console.WriteLine(cached);</code></pre>
+    <p>მოსალოდნელი შედეგი:</p>
+    <pre><code>10, 20, 30
+4
+245
+85</code></pre>
+
+    <form class="checker" data-need="await|await,Task.WhenAll|WhenAll,Parallel.ForEach(|Parallel.ForEach,Parallel.ForEachAsync(|Parallel.ForEachAsync,AsSpan|AsSpan,new ValueTask|ValueTask" data-done="ექვსივე ნაწილი ადგილზეა. გაუშვით dotnet run.">
+      <p>ჩასვით <code>Work.cs</code> და შეამოწმეთ.</p>
+      <textarea spellcheck="false" aria-label="Work.cs"></textarea>
+      <button type="submit">შეამოწმეთ</button>
+      <ul class="checker-list"></ul>
+      <p class="checker-result" role="status"></p>
+    </form>
+
+    <ol class="ticks" data-store="week-05">
+      <li><label><input type="checkbox"> <span><code>dotnet new console -n GradeSpeed -f net10.0</code> შესრულდა.</span></label></li>
+      <li><label><input type="checkbox"> <span><code>dotnet run</code> ბეჭდავს <code>10, 20, 30</code>, <code>4</code>, <code>245</code> და <code>85</code>.</span></label></li>
+      <li><label><input type="checkbox"> <span>მასივში 40 ჩაანაცვლეთ 100-ით. გავლილთა რიცხვი 5 გახდა.</span></label></li>
+    </ol>
+
+    <h2><span class="num">07</span>მოკლე შეჯამება</h2>
+    <ol>
+      <li>ქსელის პასუხს <code>await</code> ელოდება. სამ საქმეს <code>Task.WhenAll</code> ერთად ელოდება.</li>
+      <li><code>.Result</code> და <code>Thread.Sleep</code> thread-ს აჩერებს. <code>async void</code> event handler-ისთვისაა.</li>
+      <li>პროცესორის ციკლს <code>Parallel.ForEach</code> ბირთვებზე ანაწილებს. ასინქრონულ სხეულს <code>Parallel.ForEachAsync</code> ელოდება.</li>
+      <li><code>ValueTask</code> ერთხელ იკითხება, და მხოლოდ მაშინ, როცა პასუხი ხშირად მზადაა.</li>
+      <li><code>Span</code> მასივის ნაწილს კოპირების გარეშე კითხულობს და await-ის საზღვარს ვერ კვეთს.</li>
+    </ol>
+    <p>რუკა ერთ გვერდზე: <a href="../reference/async.html">ცნობარი</a>. შემდეგი კვირა: <a href="0006-cloud.html">Cloud</a>.</p>
+
+    <h3>წაიკითხეთ პირველწყარო</h3>
+    <p>ამ ლექციის მთავარი წყაროა <a href="https://learn.microsoft.com/en-us/dotnet/csharp/asynchronous-programming/async-scenarios">Asynchronous programming scenarios</a>. იქ წერია WhenAll, ValueTask და ის ცხრილი, რომელიც <code>.Result</code>-ს <code>await</code>-ით ცვლის.</p>
+    <p>გაუგებარი ადგილი ლექტორს ჰკითხეთ. თუ WhenAll მუშაობს და მაინც გინდათ სხვისი აზრი, კითხვა <a href="https://www.reddit.com/r/dotnet/">r/dotnet</a>-ზე დასვით და პირველ წინადადებაში დაწერეთ, ლოდინი ქსელის პასუხია თუ პროცესორის ციკლი.</p>
+  </main>
+
+  <script src="../assets/quiz.js"></script>
+</body>
+</html>

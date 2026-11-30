@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="Grades.Api.Tests/Grades.Api.Tests.csproj" />
+  <Project Path="Grades.Api/Grades.Api.csproj" />
+</Solution>

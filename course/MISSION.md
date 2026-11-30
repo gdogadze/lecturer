@@ -11,6 +11,9 @@ Master's students at Sokhumi State University need to leave COMP M205-1 able to 
 - A student can name the one reason a type should change, and can pass an `IGradeStore` through a constructor instead of constructing the store inside the service.
 - A student can register that store as a singleton and the service as transient in `Microsoft.Extensions.DependencyInjection`, and can say which way the arrow points in MVC, MVVM, and Clean Architecture.
 - A student can tell WinForms, WPF, WinUI 3, UWP, and MAUI apart, can say which one fits a Windows-only app, a phone-and-desktop app, or an existing WPF codebase, and can name Visual Studio as a WPF app and Microsoft Photos as a WinUI 3 app.
+- A student can await three score loads with `Task.WhenAll`, can count passing scores with `Parallel.ForEach` and `Interlocked.Increment`, can return a cached score as a `ValueTask` and await it once, and can say why a `Span` in the same block as `await` is CS4007.
+- A student can put `GradeApi.Result` on `http://localhost:5088/grades/85`, can say a new C# Azure Function runs in the isolated worker, can name Lambda's `dotnet10` handler string, and can point to the line in a Dockerfile that copies the published app into the `aspnet:10.0` image.
+- A student can save a grade with EF Core, change a tracked score to 90, leave an `AsNoTracking` edit at 0, and read 90 back with Dapper. They can say MongoDB stores a document and Redis stores a key that can expire.
 
 ## Constraints
 - Each week is a 2-hour lecture plus a 1-hour lab.
@@ -21,7 +24,12 @@ Master's students at Sokhumi State University need to leave COMP M205-1 able to 
 - AI may explain an error. A student who cannot explain the code does not yet own it. Quizzes and exams are without tools.
 
 ## Out of scope
-- Async, cloud deploy, EF Core, and API security. Those are later weeks. Week 4 compares the Windows UI frameworks and does not install the MAUI workload or create a WPF, WinUI, or WinForms project. A website is still later.
+- Week 4 compares the Windows UI frameworks and does not install the MAUI workload or create a WPF, WinUI, or WinForms project.
+- Week 5 stops at `Span<T>` and `ValueTask`. SIMD, `Unsafe`, and `System.Numerics.Vector<T>` stay in syllabus week 10.
+- Weeks 6 and 7 do not create an Azure account, an AWS account, or a Kubernetes cluster. Docker build is optional.
+- Week 8 is the midterm. It has no lesson.
+- Week 9 does not start MongoDB or Redis. The lab is a SQLite file.
+- API security, GraphQL, gRPC, OAuth, and JWT stay in syllabus week 16.
 - A second IoC container. Autofac and the rest stay names. The lab registers the built-in container.
 - Installing Jenkins, or standing up an Azure DevOps organization, in week 2.
 - A tour of C# 13 and C# 14. Name the version map. Teach the two C# 12 forms students will type.

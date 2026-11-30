@@ -44,3 +44,39 @@ jobs:
         with:
           dotnet-version: "10.0.x"
       - run: dotnet test --configuration Release
+
+  test-week-05:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: playground/week-05-exercise
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: "10.0.x"
+      - run: dotnet test --configuration Release
+
+  test-week-06:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: playground/week-06-exercise
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: "10.0.x"
+      - run: dotnet test --configuration Release
+
+  test-week-09:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: playground/week-09-exercise
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: "10.0.x"
+      - run: dotnet test --configuration Release
