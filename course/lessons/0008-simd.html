@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>კვირა 10. System.Math-ის მიღმა</title>
+  <link rel="stylesheet" href="../assets/course.css">
+</head>
+<body>
+  <header class="mast">
+    <div class="mast-inner">
+      <p class="mast-kicker">სოხუმის სახელმწიფო უნივერსიტეტი · ინფორმატიკა · COMP M205-1</p>
+      <p class="mast-week">კვირა 10 · ლექცია 1 სთ</p>
+      <h1>System.Math-ის მიღმა</h1>
+    </div>
+  </header>
+
+  <nav class="crumbs">
+    <a href="../index.html">კურსი</a>
+    <a href="0007-data.html">წინა: მონაცემები</a>
+    <a href="0009-text-nlp.html">შემდეგი: ტექსტი</a>
+    <a href="../reference/simd.html">ცნობარი</a>
+  </nav>
+
+  <main class="sheet">
+    <p class="lead">SIMD (<code>Vector&lt;T&gt;</code>), Unsafe და Span.</p>
+    <p><code>Math</code> ერთ რიცხვს ამუშავებს. გრძელ სიაში იგივე მიმატება ბევრჯერ მეორდება. პროცესორს შეუძლია რამდენიმე რიცხვი ერთ ბრძანებაში შეკრიბოს. ამას SIMD ჰქვია: ერთი ბრძანება, ბევრი რიცხვი.</p>
+
+    <details class="lecturer">
+      <summary>ლექტორისთვის</summary>
+      <p>სილაბუსის მე-10 კვირაა. სალექციო საათი ერთია. ლაბორატორია ამ გვერდზე არ არის. <code>await</code> თავიდან ნუ ახსნით. Span მე-5 კვირიდან მოდის და await-ს ვერ კვეთს.</p>
+      <p>თუ დრო არ ეყოფა, დატოვეთ მუჭა, ნაშთი და ბოლოს ცხრილი. Unsafe ერთ წინადადებაში თქვით.</p>
+      <p>შემოწმებულია 2026 წლის 4 დეკემბერს, .NET 10-ზე. <code>Vector&lt;int&gt;.Count</code> ამ მანქანაზე 4 იყო, <code>Vector.IsHardwareAccelerated</code> კი ჭეშმარიტი. ჯამი 550 გამოვიდა ჩვეულებრივი ვექტორის კოდითაც და <code>Unsafe.Add</code>-ითაც. სხვა პროცესორზე Count შეიძლება 8 იყოს. ჯამი მაინც 550 რჩება, რადგან ნაშთი ცალკე ემატება.</p>
+    </details>
+
+    <h2><span class="num">01</span>ერთი რიცხვი</h2>
+    <p><code>Math.Abs(-85)</code> აბრუნებს 85-ს. მინუსი მოიხსნა. აქ ერთი რიცხვი კმარა. <code>Math.Max(70, 85)</code> ორი რიცხვიდან დიდს ირჩევს და 85-ს აბრუნებს.</p>
+    <p>დღევანდელი სია ათი ქულაა: <code>10, 20, 30, 40, 50, 60, 70, 80, 90, 100</code>. ჯამი 550-ია. ჩვეულებრივი ციკლი ამ ჯამს სწორად თვლის.</p>
+    <p>SIMD მაშინ გამოდგება, როცა სია გრძელია და ყოველ რიცხვზე იგივე მოქმედება სრულდება. მოკლე სიაზე ჩვეულებრივი ციკლი საკმარისია და კოდიც მარტივი რჩება. ჯერ გაზომეთ, მერე გადადით მუჭაზე.</p>
+
+    <h2><span class="num">02</span>ფანჯარა და მუჭა</h2>
+    <p>Span მე-5 კვირის ფანჯარაა. ის მასივის ნაწილს უყურებს და ახალ მასივს არ ქმნის. იგივე ბლოკში <code>await</code>-ს ვერ კვეთს. დღეს ფანჯარას ვექტორს ვაწვდით.</p>
+    <p><code>scores.Slice(0, 4)</code> პირველ ოთხ ქულას უყურებს: <code>10, 20, 30, 40</code>. მასივში კვლავ ათივე რიცხვი დევს. მეორე მასივი არ ჩნდება. <code>Slice(4, 4)</code> მომდევნო ოთხს უყურებს: <code>50, 60, 70, 80</code>.</p>
+    <p><code>Vector&lt;int&gt;</code> ერთ მუჭა მთელ რიცხვს იტევს. <code>Vector&lt;int&gt;.Count</code> ამბობს, რამდენი რიცხვი ეტევა. ეს რიცხვი პროცესორიდან იკითხება. შემოწმებაზე 4 დაიბეჭდა. სხვა მანქანამ შეიძლება 8 დაბეჭდოს. ამიტომ კოდი სიგანეს <code>Count</code>-იდან კითხულობს.</p>
+    <p><code>Vector.IsHardwareAccelerated</code> გვეუბნება, პროცესორს ფართო ბრძანება შეუძლია თუ არა. თუ არ შეუძლია, ჯამი ჩვეულებრივი ციკლით ითვლება.</p>
+    <p class="aside">SIMD: <a href="https://learn.microsoft.com/en-us/dotnet/standard/simd">Use SIMD and hardware intrinsics in .NET</a>. ტიპი: <a href="https://learn.microsoft.com/en-us/dotnet/api/system.numerics.vector-1?view=net-10.0">Vector&lt;T&gt;</a>.</p>
+
+    <section class="quiz" data-quiz data-answer="b">
+      <p class="prompt">Vector&lt;int&gt;.Count რას ნიშნავს?</p>
+      <div class="choices">
+        <button type="button" data-choice="a" data-why="4 ზოგ მანქანაზე მართალია და ზოგზე არა. სიგანე Count-იდან იკითხება.">ყოველ მანქანაზე ზუსტად 4</button>
+        <button type="button" data-choice="b" data-why="სწორია. Count იმ მთელი რიცხვების რაოდენობაა, რომლებიც პროცესორის ერთ ფართო ბრძანებაში ეტევა.">რამდენი მთელი რიცხვი ეტევა ერთ მუჭაში</button>
+        <button type="button" data-choice="c" data-why="სიის სიგრძე ცალკეა. ათი ქულის სიაზე Length 10-ია, Count კი პროცესორის სიგანეა.">სიაში რამდენი ქულაა</button>
+        <button type="button" data-choice="d" data-why="Math.Abs ერთ რიცხვს ამუშავებს. Count მუჭის სიგანეა.">Math.Abs რამდენ რიცხვს იღებს</button>
+      </div>
+      <p class="feedback" hidden></p>
+    </section>
+
+    <h2><span class="num">03</span>ჯამი, ნაშთით</h2>
+    <p>ერთი ნაბიჯი სრულ მუჭას იღებს, ზუსტად <code>Count</code> რიცხვს. ბოლო რიცხვები, რომლებიც მუჭაში აღარ ეტევიან, ჩვეულებრივი ციკლით ემატება. ამ დარჩენილ ნაწილს ნაშთი ჰქვია. ნაშთიც ჯამში შედის.</p>
+    <pre><code>static int Sum(ReadOnlySpan&lt;int&gt; scores)
+{
+    if (!Vector.IsHardwareAccelerated || scores.Length &lt; Vector&lt;int&gt;.Count)
+    {
+        int slow = 0;
+        foreach (int score in scores) slow += score;
+        return slow;
+    }
+
+    int width = Vector&lt;int&gt;.Count;
+    Vector&lt;int&gt; acc = Vector&lt;int&gt;.Zero;
+    int i = 0;
+    while (i + width &lt;= scores.Length)
+    {
+        acc += new Vector&lt;int&gt;(scores.Slice(i, width));
+        i += width;
+    }
+
+    int sum = Vector.Sum(acc);
+    for (; i &lt; scores.Length; i++) sum += scores[i];
+    return sum;
+}</code></pre>
+    <p>სიგანე 4 რომ იყოს, ანგარიში ასე მიდის. მუჭა ნულებიდან იწყება: <code>0 0 0 0</code>. პირველი მიმატება <code>10 20 30 40</code>-ია და მუჭა სწორედ ეს ოთხი ხდება. მეორე მიმატება <code>50 60 70 80</code>-ია. მუჭის შიგნით რიცხვი რიცხვს ემატება, ამიტომ მუჭა ხდება <code>60 80 100 120</code>. <code>Vector.Sum</code> ამ ოთხს კრავს: <code>60 + 80 + 100 + 120 = 360</code>. ნაშთი <code>90 + 100 = 190</code>-ია. სრული ჯამი <code>360 + 190 = 550</code>.</p>
+    <p>სიგანე 8 რომ იყოს, ერთი მუჭა პირველ რვა რიცხვს იღებს და ნაშთი ისევ <code>90</code> და <code>100</code> რჩება. ჯამი ისევ 550-ია. იცვლება ნაბიჯების რაოდენობა, შედეგი კი იგივე რჩება.</p>
+    <p><code>new Vector&lt;int&gt;(...)</code> სულ ცოტა <code>Count</code> რიცხვს ითხოვს. სამ რიცხვიან ფანჯარაზე მუჭა ვერ ივსება და გამოძახება ჩერდება. ამიტომ სია რომ მუჭაზე მოკლე იყოს, ზემოთ ჩვეულებრივი ციკლი მუშაობს. ფანჯარა, რომელიც მუჭაში შედის, ზუსტად <code>width</code> სიგრძისაა.</p>
+    <p>თუ სიგანე წინასწარ გინდათ, არსებობს <code>Vector128</code> და <code>Vector256</code>. დღეს სიგანეს მანქანა ირჩევს, ამიტომ <code>Vector&lt;int&gt;</code> გვყოფნის.</p>
+    <p class="aside"><code>Vector.Sum</code>: <a href="https://learn.microsoft.com/en-us/dotnet/api/system.numerics.vector.sum?view=net-10.0">Vector.Sum</a>.</p>
+
+    <section class="quiz" data-quiz data-answer="c">
+      <p class="prompt">ათი ქულაა და მუჭა ოთხს იტევს. ბოლო ორი სად ემატება?</p>
+      <div class="choices">
+        <button type="button" data-choice="a" data-why="ნაშთი ჯამში შედის. 90 და 100 რომ ამოვარდეს, პასუხი 550 აღარ იქნება.">არსად, მუჭა მათ ტოვებს</button>
+        <button type="button" data-choice="b" data-why="ახალი მასივი აქ არ იქმნება. ნაშთი იმავე სიიდან, ერთ-ერთი ციკლით ემატება.">ახალ მასივში, Span-ის ასლად</button>
+        <button type="button" data-choice="c" data-why="სწორია. სრული მუჭების შემდეგ დარჩენილი რიცხვები ჩვეულებრივ ციკლს ემატება.">ჩვეულებრივ ციკლს, ნაშთად</button>
+        <button type="button" data-choice="d" data-why="Math.Max ორი რიცხვიდან დიდს ირჩევს. აქ საქმე ჯამია.">Math.Max-ს, ორი დიდი რიცხვის სახით</button>
+      </div>
+      <p class="feedback" hidden></p>
+    </section>
+
+    <h2><span class="num">04</span>Unsafe</h2>
+    <p><code>scores[i]</code> ყოველ ნაბიჯზე ამოწმებს, ინდექსი სიის შიგნითაა თუ არა. <code>Unsafe.Add</code> იმავე უჯრას იღებს ამ შემოწმების გარეშე. სიგრძეს ციკლი იცავს: <code>i</code> რჩება <code>scores.Length</code>-ზე ნაკლები.</p>
+    <pre><code>static int SumUnsafe(int[] scores)
+{
+    ref int start = ref MemoryMarshal.GetArrayDataReference(scores);
+    int sum = 0;
+    for (int i = 0; i &lt; scores.Length; i++)
+        sum += Unsafe.Add(ref start, i);
+    return sum;
+}</code></pre>
+    <p>იგივე ათი ქულა ისევ 550-ს იძლევა. სიაში ათი რიცხვია, ინდექსები კი 0-დან 9-მდეა. ინდექსი 10 უკვე გარეთაა. <code>scores[10]</code> ამას ხედავს და ჩერდება. <code>Unsafe.Add</code> ამ შემოწმებას ტოვებს, ამიტომ ერთით შორს გასული ციკლი სიიდან გარეთ კითხულობს. მაშინ პასუხი შეიძლება სხვისი რიცხვი იყოს, ან პროგრამა გაჩერდეს.</p>
+    <p>Span რჩება ჩვეულებრივ ფანჯარად. Unsafe იმ ხაზზე იწერება, სადაც გაზომვამ აჩვენა, რომ სიის შემოწმება ძვირი ჯდება. <code>unsafe</code> სიტყვა და მაჩვენებელი <code>int*</code> ამ ოჯახის ძველი ფორმაა. დღევანდელი გამოძახება <code>Unsafe.Add</code>-ია.</p>
+    <p class="aside"><a href="https://learn.microsoft.com/en-us/dotnet/api/system.runtime.compilerservices.unsafe.add?view=net-10.0">Unsafe.Add</a>.</p>
+
+    <section class="quiz" data-quiz data-answer="a">
+      <p class="prompt">Unsafe.Add და ჩვეულებრივი ინდექსი ერთ სიაზე, სიგრძის შიგნით. რა იცვლება?</p>
+      <div class="choices">
+        <button type="button" data-choice="a" data-why="სწორია. ჯამი ისევ 550-ია. იცვლება ის, რომ ყოველ ნაბიჯზე სიის საზღვარი აღარ მოწმდება.">ჯამი იგივეა, საზღვრის შემოწმება აღარ არის</button>
+        <button type="button" data-choice="b" data-why="ახალი მასივი აქ არ იქმნება. Unsafe იმავე მასივის უჯრას კითხულობს.">პროგრამა ახალ მასივს ქმნის</button>
+        <button type="button" data-choice="c" data-why="Count პროცესორის სიგანეა. Unsafe მას არ ცვლის.">Count ყოველთვის 1 ხდება</button>
+        <button type="button" data-choice="d" data-why="სიგრძის შიგნით ჯამი 550 რჩება. სიიდან გასვლა ცალკე შემთხვევაა, როცა ციკლი ერთით შორს მიდის.">ჯამი აუცილებლად სხვა რიცხვი ხდება</button>
+      </div>
+      <p class="feedback" hidden></p>
+    </section>
+
+    <h2><span class="num">05</span>რომელი იარაღი</h2>
+    <table>
+      <thead>
+        <tr><th>საქმე</th><th>რით</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>ერთი რიცხვი</td><td><code>Math</code></td></tr>
+        <tr><td>მასივის ნაწილი, ასლის გარეშე</td><td><code>Span</code></td></tr>
+        <tr><td>გრძელი სია, იგივე მოქმედება</td><td><code>Vector&lt;T&gt;</code>, ნაშთით</td></tr>
+        <tr><td>გაზომილი ცხელი ხაზი</td><td><code>Unsafe.Add</code>, სიგრძის შიგნით</td></tr>
+      </tbody>
+    </table>
+
+    <h2><span class="num">06</span>მოკლე შეჯამება</h2>
+    <ol>
+      <li><code>Math</code> ერთ რიცხვს ამუშავებს. ათი ქულის ჯამი 550-ია.</li>
+      <li><code>Vector&lt;int&gt;.Count</code> პროცესორიდან იკითხება. სიგანე 4-ზე მუჭის ჯამი 360-ია, ნაშთი 190, სულ 550.</li>
+      <li>Span ფანჯარაა. ვექტორი ამ ფანჯრის პირველ <code>Count</code> რიცხვს იღებს.</li>
+      <li><code>Unsafe.Add</code> საზღვრის შემოწმებას ტოვებს. ციკლი სიგრძის შიგნით რჩება.</li>
+    </ol>
+    <p>რუკა ერთ გვერდზე: <a href="../reference/simd.html">ცნობარი</a>. შემდეგი კვირა: <a href="0009-text-nlp.html">ტექსტი და მოდელი</a>.</p>
+
+    <h3>წაიკითხეთ პირველწყარო</h3>
+    <p>წაიკითხეთ <a href="https://learn.microsoft.com/en-us/dotnet/standard/simd">Use SIMD and hardware intrinsics in .NET</a>. იქ ჩანს, რატომ იწერება სრული მუჭა და ცალკე ნაშთი, და რატომ რჩება მოკლე სია ჩვეულებრივ ციკლზე.</p>
+  </main>
+
+  <script src="../assets/quiz.js"></script>
+</body>
+</html>

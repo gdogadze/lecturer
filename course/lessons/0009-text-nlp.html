@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>კვირა 11. ტექსტი და მოდელი</title>
+  <link rel="stylesheet" href="../assets/course.css">
+</head>
+<body>
+  <header class="mast">
+    <div class="mast-inner">
+      <p class="mast-kicker">სოხუმის სახელმწიფო უნივერსიტეტი · ინფორმატიკა · COMP M205-1</p>
+      <p class="mast-week">კვირა 11 · ლექცია 2 სთ</p>
+      <h1>ტექსტი და მოდელი</h1>
+    </div>
+  </header>
+
+  <nav class="crumbs">
+    <a href="../index.html">კურსი</a>
+    <a href="0008-simd.html">წინა: SIMD</a>
+    <a href="../reference/text.html">ცნობარი</a>
+  </nav>
+
+  <main class="sheet">
+    <p class="lead">რეგულარული გამოსახულება, მისი სიჩქარე და OpenAI-ის გამოძახება.</p>
+    <p>შტამპი ასოს და ციფრს ცნობს. მოდელი წინადადების აზრს კითხულობს. ქულის წესი კოდში რჩება: 51 და ზემოთ ჩაბარებულია.</p>
+
+    <details class="lecturer">
+      <summary>ლექტორისთვის</summary>
+      <p>სილაბუსის მე-11 კვირაა. ლაბორატორია ამ გვერდზე არ არის. დარბაზში OpenAI-ის ანგარიში და გასაღები არ იქმნება. ML.NET და TorchSharp მე-15 კვირისაა. დღეს მოდელი მზა სერვისია.</p>
+      <p>თუ დრო არ ეყოფა, დატოვეთ შტამპი, <code>GeneratedRegex</code> და წესი, რომ მოდელი წინადადებას წერს, ქულას კი თქვენი კოდი სვამს. უკან დაბრუნება ერთ მაგალითად თქვით.</p>
+      <p>შემოწმებულია 2026 წლის 4 დეკემბერს. <code>AB1234</code> შტამპს ერგება, <code>ნინო</code> არ ერგება. <code>\d+</code> წინადადებიდან <code>85</code>-ს იღებს. ოფიციალური პაკეტი <code>OpenAI</code> 2.15.0-ია, გამოშვებული 2026 წლის 4 ნოემბერს. მაგალითის მოდელი <code>gpt-5.1</code>-ია. გამოძახება დარბაზში არ გაშვებულა, რადგან გასაღები ფაილში არ დევს.</p>
+    </details>
+
+    <h2><span class="num">01</span>შტამპი</h2>
+    <p>რეგულარული გამოსახულება ტექსტის შტამპია. <code>^[A-Z]{2}\d{4}$</code> ამბობს: სტრიქონი იწყება ორი დიდი ლათინური ასოთი, მერე ზუსტად ოთხი ციფრი მოდის, და სტრიქონი იქ მთავრდება.</p>
+    <pre><code>public static partial class Stamps
+{
+    [GeneratedRegex(@"^[A-Z]{2}\d{4}$")]
+    public static partial Regex Code();
+
+    [GeneratedRegex(@"\d+")]
+    public static partial Regex Score();
+}</code></pre>
+    <p><code>Stamps.Code().IsMatch("AB1234")</code> ჭეშმარიტია. <code>IsMatch("ნინო")</code> მცდარია, რადგან შტამპი ლათინურ ასოს და ციფრს ითხოვს. <code>IsMatch("კოდი AB1234")</code> ასევე მცდარია: <code>^</code> და <code>$</code> მთელ სტრიქონს ითხოვს, შუაში ჩასმული კოდი კი აღარ ერგება.</p>
+    <table>
+      <thead>
+        <tr><th>ნიშანი</th><th>აზრი</th><th>მაგალითი</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>^</code></td><td>სტრიქონის თავი</td><td><code>^AB</code> იწყება AB-ით</td></tr>
+        <tr><td><code>$</code></td><td>სტრიქონის ბოლო</td><td><code>34$</code> მთავრდება 34-ით</td></tr>
+        <tr><td><code>[A-Z]</code></td><td>ერთი დიდი ლათინური ასო</td><td><code>A</code> ერგება, <code>a</code> არა</td></tr>
+        <tr><td><code>\d</code></td><td>ერთი ციფრი</td><td><code>8</code></td></tr>
+        <tr><td><code>{4}</code></td><td>ზუსტად ოთხი</td><td><code>\d{4}</code> არის 1234</td></tr>
+        <tr><td><code>+</code></td><td>ერთი ან მეტი</td><td><code>\d+</code> არის 85 და ასევე 7</td></tr>
+      </tbody>
+    </table>
+    <p>კოდის შტამპი მთელ სტრიქონს ამოწმებს. თუ კოდი წინადადების შუაში წერია, <code>^</code> და <code>$</code> იხსნება.</p>
+    <pre><code>[GeneratedRegex(@"[A-Z]{2}\d{4}")]
+public static partial Regex CodeInside();</code></pre>
+    <p><code>CodeInside().Matches("კოდებია AB1234 და ZZ0001")</code> ორივეს პოულობს: <code>AB1234</code> და <code>ZZ0001</code>. <code>Match</code> პირველზე ჩერდება. <code>Matches</code> სტრიქონს ბოლომდე გადის.</p>
+    <p>ქულაზეც იგივეა. <code>Score().Match("ნინომ აიღო 85, გიორგიმ 40")</code> აბრუნებს <code>85</code>-ს. <code>Matches</code> აბრუნებს <code>85</code>-საც და <code>40</code>-საც. <code>\d+</code> ციფრებს ეძებს, ასოებს კი ტოვებს.</p>
+
+    <section class="quiz" data-quiz data-answer="a">
+      <p class="prompt">შტამპია ^[A-Z]{2}\d{4}$. რომელი სტრიქონი ერგება?</p>
+      <div class="choices">
+        <button type="button" data-choice="a" data-why="სწორია. ორი დიდი ლათინური ასო და ზუსტად ოთხი ციფრი. შემოწმებაზე ეს სტრიქონი ერგებოდა.">AB1234</button>
+        <button type="button" data-choice="b" data-why="ნინო ლათინური ასო და ოთხი ციფრი არ არის. შემოწმებაზე ის არ ერგებოდა.">ნინო</button>
+        <button type="button" data-choice="c" data-why="აქ ერთი ასო და სამი ციფრია. შტამპი ორ ასოს და ოთხ ციფრს ითხოვს.">A123</button>
+        <button type="button" data-choice="d" data-why="ასოები პატარაა. [A-Z] დიდ ასოს ითხოვს.">ab1234</button>
+      </div>
+      <p class="feedback" hidden></p>
+    </section>
+
+    <h2><span class="num">02</span>შტამპი ერთხელ იწერება</h2>
+    <p><code>new Regex(...)</code> შტამპს კითხულობს და ამზადებს. ციკლის შიგნით ეს ყოველ სტუდენტზე მეორდება. ათას სტუდენტზე შტამპი ათასჯერ იწერება.</p>
+    <pre><code>foreach (string code in codes)
+    new Regex(@"^[A-Z]{2}\d{4}$").IsMatch(code);
+
+foreach (string code in codes)
+    Stamps.Code().IsMatch(code);</code></pre>
+    <p>პირველი ციკლი შტამპს ყოველ კოდზე თავიდან წერს. მეორე იმ შტამპს იყენებს, რომელიც აწყობისას უკვე დაიწერა. შემოწმების წესი ორივეში ერთია. იცვლება ის, რამდენჯერ იწერება შტამპი.</p>
+    <p><code>GeneratedRegex</code> შტამპს პროექტის აწყობისას წერს. მეთოდი <code>partial</code>-ია, რომ კომპილატორმა დანარჩენი ნაწილი თვითონ მიაწეროს. გაშვებისას თარგმანი აღარ ხდება. მეთოდის ყოველი გამოძახება ერთსა და იმავე მზა შტამპს იღებს.</p>
+    <p><code>RegexOptions.Compiled</code> იმავე თარგმანს პროგრამის გაშვებისას აკეთებს. გენერატორს ეს დროშა აღარ სჭირდება, რადგან თარგმანი უკვე აწყობისას დასრულდა.</p>
+    <p class="aside"><a href="https://learn.microsoft.com/en-us/dotnet/standard/base-types/regular-expression-source-generators">.NET regular expression source generators</a>.</p>
+
+    <section class="quiz" data-quiz data-answer="d">
+      <p class="prompt">ათასი სტუდენტის კოდს ერთი და იგივე შტამპით ამოწმებთ. სად იწერება შტამპი?</p>
+      <div class="choices">
+        <button type="button" data-choice="a" data-why="ციკლში new Regex შტამპს ყოველ სტუდენტზე თავიდან წერს.">ციკლში, new Regex-ით, ყოველ სტუდენტზე</button>
+        <button type="button" data-choice="b" data-why="Compiled გაშვებისას თარგმნის. აწყობისას შტამპს GeneratedRegex წერს.">გაშვებისას, Compiled დროშით</button>
+        <button type="button" data-choice="c" data-why="მოდელი წინადადებას კითხულობს. კოდის ფორმას შტამპი ამოწმებს.">მოდელში, ყოველ კითხვაზე</button>
+        <button type="button" data-choice="d" data-why="სწორია. GeneratedRegex შტამპს აწყობისას წერს და გაშვებისას იმავე მზა შტამპს იღებს.">ერთხელ, GeneratedRegex-ით, აწყობისას</button>
+      </div>
+      <p class="feedback" hidden></p>
+    </section>
+
+    <h2><span class="num">03</span>უკან დაბრუნება</h2>
+    <p>ზოგი შტამპი წარუმატებლობისას უკან ბრუნდება და სხვა გაყოფას ცდის. <code>(a+)+b</code> ეძებს რამდენიმე ასო <code>a</code>-ს და ბოლოს ერთ <code>b</code>-ს. სტრიქონზე <code>aaa</code> ბოლოს <code>b</code> არ წერია, ამიტომ ძრავა ასე ცდის: ჯერ სამივე <code>a</code> ერთ ჯგუფად, მერე ორი და ერთი, მერე სამი ცალკე. სამ ასოზე ეს რამდენიმე ცდაა. ოცდაათ ასოზე ცდები ისე მრავლდება, რომ პროგრამა იყინება. დარბაზში გრძელ სტრიქონს არ ვუშვებთ.</p>
+    <p><code>RegexOptions.NonBacktracking</code> უკან აღარ ბრუნდება. ტექსტს წინ მიიწევს, ამიტომ დრო სტრიქონის სიგრძეს მიჰყვება. უკანა მითითება, მაგალითად <code>\1</code>, ამ დროშაზე არ მუშაობს. ჩვენი <code>AB1234</code> მარტივი შტამპია და <code>GeneratedRegex</code>-ზე რჩება.</p>
+    <p>უცხო ტექსტზე, სადაც შტამპი შეიძლება დაიკარგოს, ან ვადა იწერება, ან ეს დროშა. ვადა ამოიწურება და ძებნა ჩერდება.</p>
+    <pre><code>Regex careful = new(
+    pattern,
+    RegexOptions.NonBacktracking,
+    TimeSpan.FromSeconds(1));</code></pre>
+    <p>შტამპი თქვენი უნდა იყოს. დროშა გრძელ ტექსტს იცავს.</p>
+    <p class="aside"><a href="https://learn.microsoft.com/en-us/dotnet/standard/base-types/regular-expression-options">Regular expression options</a>. ჩვევები: <a href="https://learn.microsoft.com/en-us/dotnet/standard/base-types/best-practices-regex">Best practices</a>.</p>
+
+    <section class="quiz" data-quiz data-answer="b">
+      <p class="prompt">გრძელ სტრიქონზე შტამპი უკან ბრუნდება და პროგრამა იყინება. რა იწერება?</p>
+      <div class="choices">
+        <button type="button" data-choice="a" data-why="GeneratedRegex სწრაფია მარტივ, თქვენს შტამპზე. გაყინვას NonBacktracking ან ვადა ჩერდება.">ისევ GeneratedRegex, იმავე შტამპით</button>
+        <button type="button" data-choice="b" data-why="სწორია. NonBacktracking უკან აღარ ბრუნდება. ერთი წამის ვადაც ძებნას აჩერებს.">NonBacktracking ან ერთი წამის ვადა</button>
+        <button type="button" data-choice="c" data-why="Compiled თარგმნის სიჩქარეს ეხება. უკან დაბრუნებას ის არ თიშავს.">RegexOptions.Compiled</button>
+        <button type="button" data-choice="d" data-why="მოდელი აზრს კითხულობს. აქ საქმე შტამპის სიარულია.">OpenAI, რომ მან დათვალოს ასოები</button>
+      </div>
+      <p class="feedback" hidden></p>
+    </section>
+
+    <h2><span class="num">04</span>ასო და აზრი</h2>
+    <p>შტამპი ხედავს, რომ სტრიქონში ციფრებია. „კარგი ესსეა“ მისთვის ასოებია. ის ვერ ხვდება, რომ ეს შექებაა.</p>
+    <p>NLP არის წინადადების აზრის წაკითხვა. კითხვას prompt ჰქვია. პასუხი ისევ ტექსტია. დღეს მოდელს არ ვწვრთნით. სწავლა მე-15 კვირისაა, სახელებით ML.NET და TorchSharp. დღეს მზა მოდელს ვეკითხებით.</p>
+    <p>სიტყვების დათვლა და ციფრის ამოღება შტამპის საქმეა. აზრის კითხვა მოდელის საქმეა. მოდელი მხოლოდ იმ ტექსტს ხედავს, რომელსაც თქვენ უგზავნით. თუ წინადადებაში 85 არ წერია, მოდელმა შეიძლება რიცხვი თვითონ მოიგონოს. შენახული ქულა ფაილიდან მოდის.</p>
+
+    <h2><span class="num">05</span>OpenAI</h2>
+    <p>პაკეტის სახელია <code>OpenAI</code>, ვერსია 2.15.0. კლასი <code>ChatClient</code>-ია, სახელსივრცე <code>OpenAI.Chat</code>. მოდელის სახელი სტრიქონია. ოფიციალურ მაგალითში დღეს <code>gpt-5.1</code> წერია. სახელის შეცვლა დანარჩენ კოდს არ ეხება. <code>CompleteChatAsync</code> ქსელის პასუხს ელოდება, ამიტომ <code>await</code> იწერება. ეს მე-5 კვირის ლოდინია.</p>
+    <pre><code>ChatClient client = new(
+    model: "gpt-5.1",
+    apiKey: Environment.GetEnvironmentVariable("OPENAI_API_KEY"));
+
+string prompt = """
+    წინადადება: ნინომ აიღო 85 ქულა და ესსე კარგია.
+    უპასუხე ზუსტად ორი ხაზით.
+    ქულა: რიცხვი
+    კომენტარი: ერთი მოკლე წინადადება
+    """;
+
+ChatCompletion reply = await client.CompleteChatAsync(prompt);
+string text = reply.Content[0].Text;</code></pre>
+    <p>გასაღები გარემოს ცვლად <code>OPENAI_API_KEY</code>-შია. ფაილში, სლაიდზე და საცავში ის არ იწერება. ცვლადი რომ ცარიელი იყოს, გამოძახება გასაღების გარეშე ვერ წავა.</p>
+    <p><code>text</code> ორი ხაზი უნდა იყოს. პირველიდან <code>\d+</code> იღებს 85-ს. <code>int.TryParse</code> ამოწმებს, რომ ეს ნამდვილად რიცხვია. მეორე ხაზი კომენტარია და ეკრანზე ჩანს. თუ პირველ ხაზზე რიცხვი არ დევს, ქულა ფაილიდან რჩება.</p>
+    <p>ჩაბარებას კოდი წყვეტს. 51 და ზემოთ ჩაბარებულია. მოდელი კომენტარს წერს. ფაილში 85 რომ იდოს და მოდელმა 90 დაწეროს, ფაილის რიცხვი რჩება.</p>
+    <p>მოდელი ტექსტს ნაწილებად ითვლის. ერთ ნაწილს token ჰქვია. მოკლე კითხვა მცირე ანგარიშია. მთელი ნაშრომის ჩასმა დიდი ანგარიშია. <code>ChatClient</code> ერთხელ იქმნება და ბევრჯერ იძახება. კვირა 3-ის კონტეინერში ის ერთხელ რეგისტრირდება.</p>
+    <p class="aside">პაკეტი: <a href="https://github.com/openai/openai-dotnet">openai/openai-dotnet</a>.</p>
+
+    <section class="quiz" data-quiz data-answer="c">
+      <p class="prompt">ფაილში ქულა 85-ია. მოდელი წერს „90, კარგი ნაშრომია“. რას ინახავთ?</p>
+      <div class="choices">
+        <button type="button" data-choice="a" data-why="მოდელის რიცხვი ჯერ შემოწმებას გადის. ფაილის 85 უკვე შენახული ქულაა.">90-ს, რადგან მოდელმა ასე თქვა</button>
+        <button type="button" data-choice="b" data-why="შტამპი ციფრს პოულობს. ჩაბარების წესი მაინც კოდშია, და შენახული რიცხვი ფაილის 85-ია.">მხოლოდ შტამპის პასუხს, წესის გარეშე</button>
+        <button type="button" data-choice="c" data-why="სწორია. ქულა 85 რჩება. 51-ის წესი კოდშია. მოდელის წინადადება კომენტარია.">85-ს. მოდელის ტექსტი კომენტარია</button>
+        <button type="button" data-choice="d" data-why="გასაღები გამოძახების უფლებას იძლევა. ის ქულას არ ირჩევს.">გასაღების რიცხვს</button>
+      </div>
+      <p class="feedback" hidden></p>
+    </section>
+
+    <h2><span class="num">06</span>სამი საქმე</h2>
+    <table>
+      <thead>
+        <tr><th>კითხვა</th><th>პასუხი</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>ეს კოდი <code>AB1234</code>-ის ფორმისაა?</td><td><code>GeneratedRegex</code></td></tr>
+        <tr><td>უცხო ტექსტზე შტამპი შეიძლება დაიკარგოს?</td><td><code>NonBacktracking</code> ან ვადა</td></tr>
+        <tr><td>რას ამბობს წინადადება?</td><td>მოდელი, მერე რიცხვის შემოწმება</td></tr>
+        <tr><td>ჩააბარა?</td><td>კოდის წესი: 51 და ზემოთ</td></tr>
+      </tbody>
+    </table>
+
+    <h2><span class="num">07</span>მოკლე შეჯამება</h2>
+    <ol>
+      <li><code>^[A-Z]{2}\d{4}$</code> მთელ სტრიქონზე <code>AB1234</code>-ს ცნობს. <code>Match</code> პირველ რიცხვს იღებს, <code>Matches</code> ყველას.</li>
+      <li><code>GeneratedRegex</code> შტამპს აწყობისას წერს. ციკლში <code>new Regex</code> შტამპს თავიდან წერს.</li>
+      <li>უკან დაბრუნება გრძელ სტრიქონზე შეიძლება გაიყინოს. <code>NonBacktracking</code> წინ მიდის. ვადა ძებნას აჩერებს.</li>
+      <li>მოდელი წინადადებას აბრუნებს. რიცხვს თქვენ ამოწმებთ. ჩაბარებას 51-ის წესი წყვეტს.</li>
+      <li>გასაღები გარემოს ცვლადშია. მოდელის სახელი სტრიქონია.</li>
+    </ol>
+    <p>რუკა ერთ გვერდზე: <a href="../reference/text.html">ცნობარი</a>. წინა გაკვეთილი: <a href="0008-simd.html">SIMD</a>.</p>
+
+    <h3>წაიკითხეთ პირველწყარო</h3>
+    <p>წაიკითხეთ <a href="https://learn.microsoft.com/en-us/dotnet/standard/base-types/regular-expression-source-generators">რეგულარული გამოსახულების გენერატორი</a>. იქ ჩანს, რატომ იცვლება <code>new Regex</code> ატრიბუტით <code>GeneratedRegex</code>, და რატომ აღარ სჭირდება <code>Compiled</code>.</p>
+    <p>გამოძახების ფორმა აქედანაა: <a href="https://github.com/openai/openai-dotnet">OpenAI .NET</a>. გასაღები იქაც გარემოს ცვლადიდან იკითხება.</p>
+  </main>
+
+  <script src="../assets/quiz.js"></script>
+</body>
+</html>

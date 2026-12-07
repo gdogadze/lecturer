@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ცნობარი. ტექსტი</title>
+  <link rel="stylesheet" href="../assets/course.css">
+</head>
+<body>
+  <header class="mast">
+    <div class="mast-inner">
+      <p class="mast-kicker">COMP M205-1 · ცნობარი</p>
+      <h1>ტექსტი, ერთ გვერდზე</h1>
+      <p class="mast-lead">კვირა 11. შტამპი ფორმას ცნობს. მოდელი წინადადებას წერს. ქულას კოდი სვამს.</p>
+    </div>
+  </header>
+  <nav class="crumbs">
+    <a href="../index.html">კურსი</a>
+    <a href="../lessons/0009-text-nlp.html">გაკვეთილი</a>
+    <a href="simd.html">ცნობარი: SIMD</a>
+  </nav>
+  <main class="sheet">
+    <h2>ოთხი კითხვა</h2>
+    <table>
+      <thead><tr><th>კითხვა</th><th>პასუხი</th></tr></thead>
+      <tbody>
+        <tr><td>კოდი <code>AB1234</code>-ის ფორმისაა?</td><td><code>GeneratedRegex</code>, <code>^[A-Z]{2}\d{4}$</code></td></tr>
+        <tr><td>წინადადებაში რომელი რიცხვი წერია?</td><td><code>\d+</code>, მერე <code>int.TryParse</code></td></tr>
+        <tr><td>შტამპი გრძელ ტექსტზე იყინება?</td><td><code>NonBacktracking</code> ან ერთი წამის ვადა</td></tr>
+        <tr><td>რას ნიშნავს წინადადება?</td><td><code>ChatClient</code>, მერე რიცხვის შემოწმება</td></tr>
+        <tr><td>ჩააბარა?</td><td>51 და ზემოთ, კოდში</td></tr>
+      </tbody>
+    </table>
+    <p class="aside"><a href="https://learn.microsoft.com/en-us/dotnet/standard/base-types/regular-expression-source-generators">Regex source generators</a> · <a href="https://github.com/openai/openai-dotnet">OpenAI .NET</a></p>
+
+    <h2>ორი გამოძახება</h2>
+    <pre><code>[GeneratedRegex(@"^[A-Z]{2}\d{4}$")]
+public static partial Regex Code();
+
+ChatClient client = new(
+    model: "gpt-5.1",
+    apiKey: Environment.GetEnvironmentVariable("OPENAI_API_KEY"));
+ChatCompletion reply = await client.CompleteChatAsync(prompt);
+string text = reply.Content[0].Text;</code></pre>
+    <p><code>AB1234</code> მთელ სტრიქონს ერგება. „კოდი AB1234“ აღარ ერგება, რადგან <code>^</code> და <code>$</code> ბოლომდე ითხოვს. <code>[A-Z]{2}\d{4}</code> წინადადებიდან იღებს <code>AB1234</code>-საც და <code>ZZ0001</code>-საც. „ნინომ აიღო 85, გიორგიმ 40“-დან <code>Match</code> იღებს 85-ს, <code>Matches</code> კი 85-საც და 40-საც. გასაღები <code>OPENAI_API_KEY</code>-შია. პაკეტი <code>OpenAI</code> 2.15.0-ია.</p>
+  </main>
+</body>
+</html>

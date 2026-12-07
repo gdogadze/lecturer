@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ცნობარი. SIMD</title>
+  <link rel="stylesheet" href="../assets/course.css">
+</head>
+<body>
+  <header class="mast">
+    <div class="mast-inner">
+      <p class="mast-kicker">COMP M205-1 · ცნობარი</p>
+      <h1>სწრაფი ანგარიში, ერთ გვერდზე</h1>
+      <p class="mast-lead">კვირა 10. ერთი რიცხვი Math-ია. გრძელი სია მუჭა-მუჭა იკრიბება.</p>
+    </div>
+  </header>
+  <nav class="crumbs">
+    <a href="../index.html">კურსი</a>
+    <a href="../lessons/0008-simd.html">გაკვეთილი</a>
+    <a href="text.html">ცნობარი: ტექსტი</a>
+  </nav>
+  <main class="sheet">
+    <h2>ოთხი საქმე</h2>
+    <table>
+      <thead><tr><th>საქმე</th><th>რით</th></tr></thead>
+      <tbody>
+        <tr><td>ერთი რიცხვი</td><td><code>Math.Abs</code>, <code>Math.Max</code></td></tr>
+        <tr><td>მასივის ნაწილი, ასლის გარეშე</td><td><code>ReadOnlySpan&lt;int&gt;</code></td></tr>
+        <tr><td>გრძელი სია, იგივე მიმატება</td><td><code>Vector&lt;int&gt;</code> და ნაშთი</td></tr>
+        <tr><td>გაზომილი ხაზი, საზღვრის შემოწმების გარეშე</td><td><code>Unsafe.Add</code></td></tr>
+      </tbody>
+    </table>
+    <p class="aside"><a href="https://learn.microsoft.com/en-us/dotnet/standard/simd">Use SIMD and hardware intrinsics in .NET</a></p>
+
+    <h2>ათი ქულა</h2>
+    <p><code>10 + 20 + 30 + 40 + 50 + 60 + 70 + 80 + 90 + 100 = 550</code>.</p>
+    <p><code>Vector&lt;int&gt;.Count</code> პროცესორიდან იკითხება. შემოწმებაზე 4 იყო. სიგანე 4-ზე მუჭა ჯერ <code>10 20 30 40</code>-ია, მერე <code>60 80 100 120</code>. ამ ოთხის ჯამი 360-ია, ნაშთი <code>90 + 100</code> კი 190. სრული ჯამი 550-ია. სიგანე 8-ზეც ნაშთი ეს ორი რიცხვია.</p>
+    <pre><code>int width = Vector&lt;int&gt;.Count;
+Vector&lt;int&gt; acc = Vector&lt;int&gt;.Zero;
+int i = 0;
+while (i + width &lt;= scores.Length)
+{
+    acc += new Vector&lt;int&gt;(scores.Slice(i, width));
+    i += width;
+}
+int sum = Vector.Sum(acc);
+for (; i &lt; scores.Length; i++) sum += scores[i];</code></pre>
+    <p>მოკლე სია, ან პროცესორი ფართო ბრძანების გარეშე, ჩვეულებრივ ციკლზე რჩება. <code>Unsafe.Add</code> იგივე 550-ს იძლევა, სანამ ინდექსი სიგრძის შიგნითაა.</p>
+  </main>
+</body>
+</html>
