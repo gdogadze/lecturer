@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>კვირა 12 და 13. ფაილები</title>
+  <link rel="stylesheet" href="../assets/course.css">
+</head>
+<body>
+  <header class="mast">
+    <div class="mast-inner">
+      <p class="mast-kicker">სოხუმის სახელმწიფო უნივერსიტეტი · ინფორმატიკა · COMP M205-1</p>
+      <p class="mast-week">კვირა 12 და 13 · ლექცია 2 სთ · ლაბორატორია 1 სთ</p>
+      <h1>ფაილური სისტემები და დისტრიბუციული ფაილები</h1>
+    </div>
+  </header>
+
+  <nav class="crumbs">
+    <a href="../index.html">კურსი</a>
+    <a href="0009-text-nlp.html">წინა: ტექსტი</a>
+    <a href="../reference/files.html">ცნობარი</a>
+  </nav>
+
+  <main class="sheet">
+    <p class="lead">System.IO.Pipelines, Azure Blob, AWS S3, DFS და IPFS.</p>
+    <p>ქულა ფაილში წერია. იცვლება მხოლოდ ის, სად დევს ეს ფაილი და როგორ იკითხება მისი ბაიტები.</p>
+
+    <details class="lecturer">
+      <summary>ლექტორისთვის</summary>
+      <p>სილაბუსი ამ თემას მე-12 და მე-13 კვირაზე წერს და ისევ 2 სალექციო და 1 ლაბორატორიულ საათს უთმობს. თუ კალენდარში ორი შეხვედრაა, პირველზე ლოკალურ ფაილზე და Pipelines-ზე გაჩერდით. მეორეზე Blob-ზე, S3-ზე, DFS-ზე და IPFS-ზე გადადით.</p>
+      <p>დარბაზში არც Azure-ის ანგარიში იქმნება, არც AWS-ის, არც IPFS-ის კვანძი. ლაბორატორია ლოკალურ <code>grades.txt</code>-ზეა და ერთნაირად მუშაობს Mac-ზეც და Windows-ზეც. <code>System.IO.Pipelines</code> .NET 10-ის shared framework-შია. ცალკე პაკეტი არ სჭირდება.</p>
+      <p>თუ დრო არ ეყოფა, დატოვეთ <code>PipeReader</code>, <code>AdvanceTo</code>, blob და bucket, DFS-ის ერთი გზა და CID. Backpressure ერთ წინადადებაში თქვით.</p>
+      <p>შემოწმებულია 2026 წლის 21 დეკემბერს. <code>dotnet run</code> ბეჭდავს <code>2</code>-ს. ფაილში სამი ქულაა: 85, 40 და 51. 51 და ზემოთ ჩაბარებულია. <code>Azure.Storage.Blobs</code> 12.30.2-ია. <code>AWSSDK.S3</code> 4.1.100.2-ია. ორივე გამოძახება დარბაზში არ გაშვებულა, რადგან ანგარიში არ იხსნება.</p>
+    </details>
+
+    <h2><span class="num">01</span>სამი ადგილი</h2>
+    <p>ფაილი ბაიტების რიგია. სახელი ამ რიგს ეძებს. ადგილი სამია.</p>
+    <table>
+      <thead>
+        <tr><th>სად დევს</th><th>რით იპოვით</th><th>მაგალითი</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>ამ მანქანაზე</td><td>გზა</td><td><code>grades.txt</code></td></tr>
+        <tr><td>ღრუბელში</td><td>სახელი საცავში</td><td>blob ან S3 object</td></tr>
+        <tr><td>ბევრ მანქანაზე</td><td>ერთი გზა, ან შიგთავსის მისამართი</td><td>DFS ან IPFS</td></tr>
+      </tbody>
+    </table>
+    <p>ლაბორატორია პირველ ადგილზე რჩება. დანარჩენი ორი დღეს სახელით და ერთი გამოძახებით ჩანს.</p>
+
+    <section class="quiz" data-quiz data-answer="b">
+      <p class="prompt">grades.txt ამ კომპიუტერზეა. რით იპოვით?</p>
+      <div class="choices">
+        <button type="button" data-choice="a" data-why="CID შიგთავსის მისამართია. ლოკალურ ფაილს გზა პოულობს.">CID-ით, შიგთავსის მიხედვით</button>
+        <button type="button" data-choice="b" data-why="სწორია. ამ მანქანაზე ფაილს გზა პოულობს.">გზით, მაგალითად grades.txt</button>
+        <button type="button" data-choice="c" data-why="bucket S3-ის საცავია. ლოკალური ფაილი იქ არ დევს.">bucket-ის სახელით</button>
+        <button type="button" data-choice="d" data-why="DFS ერთ გზას რამდენიმე სერვერზე შლის. აქ ფაილი ამ დისკზეა.">DFS-ის საერთო გზით</button>
+      </div>
+      <p class="feedback" hidden></p>
+    </section>
+
+    <h2><span class="num">02</span>პატარა ფაილი</h2>
+    <p>სამი სტრიქონი მთლიანად მეხსიერებაში ეტევა. <code>File.ReadAllLines</code> ყველა სტრიქონს ერთ მასივად კითხულობს.</p>
+    <pre><code>foreach (string line in File.ReadAllLines("grades.txt"))
+{
+    int space = line.LastIndexOf(' ');
+    int score = int.Parse(line[(space + 1)..]);
+    if (score &gt;= 51) passed++;
+}</code></pre>
+    <p>ფაილში წერია:</p>
+    <pre><code>ნინო 85
+გიორგი 40
+ანა 51</code></pre>
+    <p>85 ჩაბარებულია. 40 ჩაჭრილია. 51 ჩაბარებულია. პასუხი 2-ია. მოკლე ფაილზე ეს გზა საკმარისია და კოდიც მოკლე რჩება.</p>
+    <p>გრძელი ფაილი, ან ქსელიდან მომავალი ბაიტები, ერთ ჯერზე შეიძლება არ მოვიდეს. ერთი <code>Read</code> ნახევარ სტრიქონს იღებს. მომდევნო <code>Read</code> დანარჩენს ამატებს. ამ ნაკადს სხვა კოდი სჭირდება.</p>
+
+    <h2><span class="num">03</span>ნაკადი</h2>
+    <p><code>Stream</code> ბაიტებს ნაწილ-ნაწილ იძლევა. <code>ReadAsync</code> ბუფერს ავსებს და აბრუნებს, რამდენი ბაიტი ჩაიწერა. სტრიქონის ბოლო, <code>\n</code>, შეიძლება შემდეგ ნაწილში იყოს. ამიტომ წაკითხული ბაიტები უნდა დაგროვდეს, სანამ სტრიქონი არ დასრულდება.</p>
+    <p>ხელით ეს ნიშნავს: ბუფერი, დაგროვილი სიგრძე, მოძებნილი <code>\n</code>, დარჩენილი ბაიტების გადაწევა. Microsoft-ის გვერდი ამ კოდს გრძელს და ადვილად შესაცდენს უწოდებს. <code>System.IO.Pipelines</code> ბუფერს თვითონ მართავს. თქვენ სტრიქონს ეძებთ.</p>
+    <p class="aside"><a href="https://learn.microsoft.com/en-us/dotnet/standard/io/pipelines">System.IO.Pipelines</a>.</p>
+
+    <h2><span class="num">04</span>PipeReader</h2>
+    <p><code>PipeReader.Create(stream)</code> ფაილის ნაკადს მკითხველად აქცევს. <code>ReadAsync</code> აბრუნებს <code>ReadResult</code>-ს. მასში ორი რამეა: წაკითხული ბაიტები <code>Buffer</code>-ში, და <code>IsCompleted</code>, რომელიც ამბობს, მეტი მონაცემი მოდის თუ არა.</p>
+    <pre><code>await using FileStream stream = File.OpenRead(path);
+PipeReader reader = PipeReader.Create(stream);
+
+ReadResult result = await reader.ReadAsync();
+ReadOnlySequence&lt;byte&gt; buffer = result.Buffer;</code></pre>
+    <p><code>ReadOnlySequence&lt;byte&gt;</code> ბაიტების ფანჯარაა. Span მე-5 კვირის ფანჯარაა ერთ უწყვეტ ნაჭერზე. Sequence იგივე ფანჯარაა, ოღონდ ნაჭრები შეიძლება რამდენიმე იყოს.</p>
+    <p>სტრიქონს <code>\n</code> ჰყოფს. <code>PositionOf</code> ამ ბაიტს პოულობს. ნაპოვნი სტრიქონი იჭრება, ბუფერი კი მის შემდეგ იწყება.</p>
+    <pre><code>SequencePosition? position = buffer.PositionOf((byte)'\n');
+ReadOnlySequence&lt;byte&gt; line = buffer.Slice(0, position.Value);
+buffer = buffer.Slice(buffer.GetPosition(1, position.Value));</code></pre>
+    <p><code>AdvanceTo</code> მკითხველს ეუბნება, რომელი ბაიტი უკვე წაიკითხეთ. პირველი არგუმენტი მოხმარებული ბოლოა. მეორე არგუმენტი ნანახი ბოლოა. თუ სტრიქონი ჯერ არ დასრულებულა, მოხმარება რჩება დაუსრულებელი სტრიქონის თავზე, ნანახი კი ბუფერის ბოლოზე. მაშინ შემდეგი <code>ReadAsync</code> ახალ ბაიტებს ძველ ნარჩენს მიაწებებს.</p>
+    <pre><code>reader.AdvanceTo(buffer.Start, buffer.End);</code></pre>
+    <p><code>ReadAsync</code>-ის შემდეგ <code>AdvanceTo</code> ყოველთვის იწერება. <code>Buffer</code> ამ გამოძახებამდეა ვარგისი. ბოლოს <code>CompleteAsync</code> მეხსიერებას ათავისუფლებს.</p>
+    <p>თუ მწერალი უფრო სწრაფია, ვიდრე მკითხველი, მილი ივსება. <code>FlushAsync</code> მაშინ ჩერდება, სანამ მკითხველი ადგილს არ გაათავისუფლებს. ამ ლოდინს backpressure ჰქვია. ლაბორატორიაში ფაილი უკვე დისკზეა და მწერალი ცალკე არ გვყავს.</p>
+    <p>ბოლო სტრიქონს <code>\n</code> შეიძლება არ ჰქონდეს. როცა <code>IsCompleted</code> ჭეშმარიტია და ბუფერში კიდევ ბაიტებია, ეს ბოლო სტრიქონია.</p>
+    <p class="aside">მკითხველი: <a href="https://learn.microsoft.com/en-us/dotnet/api/system.io.pipelines.pipereader?view=net-10.0">PipeReader</a>.</p>
+
+    <section class="quiz" data-quiz data-answer="c">
+      <p class="prompt">ReadAsync დაბრუნდა. Buffer ჯერ კიდევ გჭირდებათ. როდის იძახებთ AdvanceTo-ს?</p>
+      <div class="choices">
+        <button type="button" data-choice="a" data-why="AdvanceTo Buffer-ს ათავისუფლებს. ჯერ სტრიქონი უნდა წაიკითხოთ.">ReadAsync-მდე, ცარიელ ბუფერზე</button>
+        <button type="button" data-choice="b" data-why="CompleteAsync ბოლოს იწერება. AdvanceTo ყოველი ReadAsync-ის შემდეგაა.">მხოლოდ ფაილის ბოლოს, CompleteAsync-თან ერთად</button>
+        <button type="button" data-choice="c" data-why="სწორია. ჯერ Buffer-იდან სტრიქონებს იღებთ, მერე AdvanceTo-ს იძახებთ.">მას შემდეგ, რაც Buffer-იდან საჭირო სტრიქონები ამოიღეთ</button>
+        <button type="button" data-choice="d" data-why="File.ReadAllLines მთელ ფაილს კითხულობს. AdvanceTo PipeReader-ის ნაბიჯია.">საერთოდ არა, რადგან ფაილი პატარაა</button>
+      </div>
+      <p class="feedback" hidden></p>
+    </section>
+
+    <section class="quiz" data-quiz data-answer="a">
+      <p class="prompt">სტრიქონი ჯერ არ დასრულებულა. AdvanceTo-ს რომელი წყვილი სჭირდება?</p>
+      <div class="choices">
+        <button type="button" data-choice="a" data-why="სწორია. მოხმარება დაუსრულებელი სტრიქონის თავზე რჩება. ნანახი ბუფერის ბოლოა.">consumed = buffer.Start, examined = buffer.End</button>
+        <button type="button" data-choice="b" data-why="თუ ორივე ბოლოზეა, დაუსრულებელი სტრიქონი იკარგება. შემდეგი წაკითხვა მას ვეღარ დაინახავს.">ორივე buffer.End</button>
+        <button type="button" data-choice="c" data-why="თუ ორივე თავზეა, იგივე ბაიტები ისევ მოვა და ციკლი შეიძლება გაიჭედოს.">ორივე buffer.Start</button>
+        <button type="button" data-choice="d" data-why="AdvanceTo ყოველ ReadAsync-ზე იწერება. გამოტოვება მეხსიერებას ტოვებს.">AdvanceTo ამ შემთხვევაში არ იწერება</button>
+      </div>
+      <p class="feedback" hidden></p>
+    </section>
+
+    <h2><span class="num">05</span>Azure Blob</h2>
+    <p>Azure Blob Storage ობიექტების საცავია. ობიექტი ფაილის ბაიტებია და მისი სახელი. საქაღალდე აქ ნამდვილი დისკის საქაღალდე არ არის. სახელში შეგიძლიათ დახრილი ხაზი ჩაწეროთ, მაგალითად <code>grades/nino.txt</code>.</p>
+    <p>სამი სახელია. Storage account საცავის სახელია. Container ობიექტების ჯგუფია. Blob ერთი ობიექტია. მისამართი ასე გამოიყურება:</p>
+    <pre><code>https://mystorageaccount.blob.core.windows.net/mycontainer/myblob</code></pre>
+    <p>პაკეტი <code>Azure.Storage.Blobs</code>-ია, ვერსია 12.30.2. ატვირთვა <code>UploadAsync</code>-ია. მეორე არგუმენტი <code>true</code> არსებულ blob-ს ანაცვლებს.</p>
+    <pre><code>BlobContainerClient container = new(connectionString, "grades");
+BlobClient blob = container.GetBlobClient("nino.txt");
+await blob.UploadAsync("grades.txt", overwrite: true);</code></pre>
+    <p>კავშირის სტრიქონი გარემოში რჩება. ფაილში, სლაიდზე და საცავში ის არ იწერება. დღეს ანგარიში არ იხსნება. გამოძახების ფორმა მაინც ესაა.</p>
+    <p class="aside">შესავალი: <a href="https://learn.microsoft.com/en-us/azure/storage/blobs/storage-blobs-introduction">Introduction to Azure Blob Storage</a>. ატვირთვა: <a href="https://learn.microsoft.com/en-us/azure/storage/blobs/storage-blob-upload">Upload a blob with .NET</a>.</p>
+
+    <section class="quiz" data-quiz data-answer="d">
+      <p class="prompt">Azure-ში ერთი ატვირთული ფაილი რა არის?</p>
+      <div class="choices">
+        <button type="button" data-choice="a" data-why="Storage account მთელი საცავის სახელია. ერთი ფაილი blob-ია.">storage account</button>
+        <button type="button" data-choice="b" data-why="Container ობიექტების ჯგუფია. ერთი ფაილი blob-ია.">container</button>
+        <button type="button" data-choice="c" data-why="bucket S3-ის სახელია. Azure-ში ერთი ფაილი blob-ია.">bucket</button>
+        <button type="button" data-choice="d" data-why="სწორია. Blob ერთი ობიექტია: ბაიტები და სახელი.">blob</button>
+      </div>
+      <p class="feedback" hidden></p>
+    </section>
+
+    <h2><span class="num">06</span>AWS S3</h2>
+    <p>Amazon S3 იგივე იდეაა სხვა სახელებით. Bucket ობიექტების საცავია. Object ერთი ფაილია და მისი მეტამონაცემი. Key ამ ობიექტის სახელია bucket-ში.</p>
+    <p>პაკეტი <code>AWSSDK.S3</code>-ია, ვერსია 4.1.100.2. ატვირთვა <code>PutObjectAsync</code>-ია.</p>
+    <pre><code>AmazonS3Client client = new();
+await client.PutObjectAsync(new PutObjectRequest
+{
+    BucketName = "grades",
+    Key = "nino.txt",
+    FilePath = "grades.txt"
+});</code></pre>
+    <p>დიდ ფაილს <code>TransferUtility</code> ნაწილებად აგზავნის. დღეს ეს სახელი საკმარისია. Bucket ნაგულისხმევად დახურულია. გასაღები ფაილში არ იწერება. ანგარიში დარბაზში არ იხსნება.</p>
+    <p>Blob და S3 object ერთსა და იმავე კითხვას პასუხობენ: ფაილი ღრუბელშია, სახელი კი საცავმა იცის. ლოკალური გზა აქ აღარ მუშაობს.</p>
+    <p class="aside">S3: <a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/Welcome.html">What is Amazon S3?</a>. პაკეტი: <a href="https://www.nuget.org/packages/AWSSDK.S3">AWSSDK.S3</a>.</p>
+
+    <section class="quiz" data-quiz data-answer="b">
+      <p class="prompt">S3-ზე nino.txt-ის სახელი რომელ ველში წერია?</p>
+      <div class="choices">
+        <button type="button" data-choice="a" data-why="BucketName საცავის სახელია. ფაილის სახელი Key-ია.">BucketName</button>
+        <button type="button" data-choice="b" data-why="სწორია. Key ობიექტის სახელია bucket-ში.">Key</button>
+        <button type="button" data-choice="c" data-why="FilePath ლოკალური ფაილია, საიდანაც ბაიტები იკითხება. S3-ზე სახელი Key-ია.">FilePath</button>
+        <button type="button" data-choice="d" data-why="container Azure-ის სახელია. S3-ზე ობიექტის სახელი Key-ია.">container</button>
+      </div>
+      <p class="feedback" hidden></p>
+    </section>
+
+    <h2><span class="num">07</span>DFS</h2>
+    <p>განაწილებული ფაილური სისტემა ფაილებს რამდენიმე მანქანაზე ინახავს. მომხმარებელი ერთ გზას ხედავს. Windows Server-ზე ამ როლს DFS Namespaces ჰქვია.</p>
+    <p>მაგალითის გზაა <code>\\Contoso\Public\Software\Tools</code>. სტუდენტი ამ გზას ხსნის. სისტემა მას გადაამისამართებს იქ, სადაც საქაღალდის ასლი დევს, მაგალითად <code>\\LDN-SVR-01\Tools</code> ან <code>\\NYC-SVR-01\Tools</code>. რომელი ასლი აირჩევა, ამას მომხმარებლის ადგილი წყვეტს.</p>
+    <p>სახელები სამია. Namespace root საერთო გზის დასაწყისია. Folder ამ გზის საქაღალდეა. Folder target ის ნამდვილი გაზიარებული საქაღალდეა, სადაც ფაილები დევს.</p>
+    <p>DFS Replication იგივე ფაილს რამდენიმე სერვერზე იმეორებს. დღეს სერვერს არ ვაყენებთ. საკმარისია ერთი წინადადება: გზა ერთია, ფაილი კი შეიძლება სხვა მანქანაზე იდოს.</p>
+    <p class="aside"><a href="https://learn.microsoft.com/en-us/windows-server/storage/dfs-namespaces/dfs-overview">DFS Namespaces overview</a>.</p>
+
+    <section class="quiz" data-quiz data-answer="c">
+      <p class="prompt">სტუდენტი ხსნის \\Contoso\Public\Software\Tools. ფაილი სად შეიძლება იდოს?</p>
+      <div class="choices">
+        <button type="button" data-choice="a" data-why="ეს გზა საერთო სახელია. ფაილი folder target-ზეა, სხვა სერვერზე.">მხოლოდ სტუდენტის ლეპტოპზე</button>
+        <button type="button" data-choice="b" data-why="CID IPFS-ის მისამართია. DFS გზას folder target-ზე გადაამისამართებს.">მხოლოდ IPFS-ის CID-ზე</button>
+        <button type="button" data-choice="c" data-why="სწორია. DFS ერთ გზას აჩვენებს და კლიენტს folder target-ზე გადაამისამართებს.">folder target-ზე, მაგალითად სხვა სერვერის გაზიარებულ საქაღალდეში</button>
+        <button type="button" data-choice="d" data-why="S3 bucket ღრუბლის ობიექტებს ინახავს. აქ საქმე DFS-ის გზაა.">S3 bucket-ში, Key-ის გარეშე</button>
+      </div>
+      <p class="feedback" hidden></p>
+    </section>
+
+    <h2><span class="num">08</span>IPFS</h2>
+    <p>IPFS ფაილს შიგთავსით ეძებს. მისამართს CID ჰქვია. CID ადგილს არ ამბობს. ის ამბობს, რომელი ბაიტები გინდათ.</p>
+    <p>იგივე შიგთავსი ორ კვანძზე ერთსა და იმავე CID-ს იძლევა, თუ პარამეტრები ერთნაირია. ერთი ბაიტის შეცვლა სხვა CID-ს იძლევა. ამიტომ ჩამოტვირთვის შემდეგ CID-ის ხელახლა გამოთვლა ამოწმებს, ფაილი შეიცვალა თუ არა.</p>
+    <p>ძველი CID 46 სიმბოლოა და <code>Qm</code>-ით იწყება. ახალი ფორმა უფრო გრძელია. დღეს საკმარისია სახელი CID და წესი: მისამართი შიგთავსიდან მოდის.</p>
+    <p>ჩვეულებრივი ბმული ამბობს, სად დევს ფაილი. CID ამბობს, რა არის ფაილი. კვანძი დარბაზში არ ეშვება.</p>
+    <p class="aside">CID: <a href="https://docs.ipfs.tech/concepts/content-addressing/">Content Identifiers</a>. მუშაობა: <a href="https://docs.ipfs.tech/concepts/how-ipfs-works/">How IPFS works</a>.</p>
+
+    <section class="quiz" data-quiz data-answer="a">
+      <p class="prompt">IPFS ფაილს რით პოულობს?</p>
+      <div class="choices">
+        <button type="button" data-choice="a" data-why="სწორია. CID შიგთავსის მისამართია. ადგილს ის არ ასახელებს.">CID-ით, შიგთავსის მიხედვით</button>
+        <button type="button" data-choice="b" data-why="გზა ლოკალური ფაილისაა. IPFS შიგთავსს CID-ით ეძებს.">დისკის გზით, grades.txt</button>
+        <button type="button" data-choice="c" data-why="\\server\share DFS-ის გზაა. IPFS CID-ს იყენებს.">DFS-ის ერთი საერთო გზით</button>
+        <button type="button" data-choice="d" data-why="bucket და Key S3-ის სახელებია. IPFS CID-ს იყენებს.">bucket-ით და Key-ით</button>
+      </div>
+      <p class="feedback" hidden></p>
+    </section>
+
+    <h2><span class="num">09</span>ხუთი კითხვა</h2>
+    <table>
+      <thead>
+        <tr><th>კითხვა</th><th>პასუხი</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>სამი სტრიქონი ამ დისკზეა?</td><td><code>File.ReadAllLines</code></td></tr>
+        <tr><td>ბაიტები ნაწილ-ნაწილ მოდის?</td><td><code>PipeReader</code>, მერე <code>AdvanceTo</code></td></tr>
+        <tr><td>ფაილი ღრუბელში უნდა იდოს?</td><td>Azure blob ან S3 object</td></tr>
+        <tr><td>ერთი გზა, ფაილი სხვა სერვერზე?</td><td>DFS</td></tr>
+        <tr><td>მისამართი თვითონ შიგთავსია?</td><td>IPFS CID</td></tr>
+      </tbody>
+    </table>
+
+    <h2><span class="num">10</span>ლაბორატორია</h2>
+    <pre><code>dotnet new console -n GradeFiles -f net10.0
+cd GradeFiles</code></pre>
+    <p><code>grades.txt</code> შექმენით სამი სტრიქონით: <code>ნინო 85</code>, <code>გიორგი 40</code>, <code>ანა 51</code>. <code>Lab.cs</code>-ში დაწერეთ <code>CountPassedAsync</code>. მეთოდი ფაილს <code>PipeReader</code>-ით კითხულობს, სტრიქონებს <code>\n</code>-ზე ჰყოფს და ითვლის ქულებს, რომლებიც 51-ზე ნაკლები არ არის. <code>Program.cs</code> ამ რიცხვს ბეჭდავს.</p>
+    <pre><code>dotnet run</code></pre>
+    <p>პასუხი <code>2</code>-ია. პაკეტი არ ემატება. <code>System.IO.Pipelines</code> უკვე .NET 10-შია.</p>
+
+    <form class="checker" data-need="PipeReader.Create|PipeReader.Create,ReadAsync|ReadAsync,AdvanceTo|AdvanceTo,PositionOf|PositionOf,CompleteAsync|CompleteAsync" data-done="ხუთივე ნაწილი ადგილზეა. გაუშვით dotnet run. რიცხვი 2 უნდა იყოს.">
+      <p>ჩასვით <code>Lab.cs</code>.</p>
+      <textarea spellcheck="false" aria-label="Lab.cs"></textarea>
+      <button type="submit">შეამოწმეთ</button>
+      <ul class="checker-list"></ul>
+      <p class="checker-result" role="status"></p>
+    </form>
+
+    <ol class="ticks" data-store="week-12">
+      <li><label><input type="checkbox"> <span><code>grades.txt</code>-ში სამი სტრიქონია: 85, 40 და 51.</span></label></li>
+      <li><label><input type="checkbox"> <span><code>dotnet run</code> ბეჭდავს <code>2</code>.</span></label></li>
+      <li><label><input type="checkbox"> <span>თუ 51-ს 50-ით შეცვლით, პასუხი 1 ხდება. შემდეგ 51 დააბრუნეთ.</span></label></li>
+    </ol>
+
+    <h2><span class="num">11</span>მოკლე შეჯამება</h2>
+    <ol>
+      <li>ამ მანქანაზე ფაილს გზა პოულობს. მოკლე ფაილს <code>File.ReadAllLines</code> კითხულობს.</li>
+      <li><code>PipeReader</code> ბაიტებს ნაწილ-ნაწილ იღებს. <code>AdvanceTo</code> ამბობს, რომელი ბაიტი უკვე წაიკითხეთ. დღევანდელი ფაილი 2-ს იძლევა.</li>
+      <li>Azure-ში ერთი ფაილი blob-ია. S3-ზე ერთი ფაილი object-ია, სახელი კი Key.</li>
+      <li>DFS ერთ გზას აჩვენებს. ფაილი folder target-ზეა, სხვა სერვერზე.</li>
+      <li>IPFS ფაილს CID-ით ეძებს. CID შიგთავსის მისამართია.</li>
+    </ol>
+    <p>რუკა ერთ გვერდზე: <a href="../reference/files.html">ცნობარი</a>. წინა გაკვეთილი: <a href="0009-text-nlp.html">ტექსტი და მოდელი</a>.</p>
+
+    <h3>წაიკითხეთ პირველწყარო</h3>
+    <p>წაიკითხეთ <a href="https://learn.microsoft.com/en-us/dotnet/standard/io/pipelines">System.IO.Pipelines</a>. იქ ჩანს, რატომ იწერება <code>AdvanceTo</code> ყოველი <code>ReadAsync</code>-ის შემდეგ, და რატომ რჩება დაუსრულებელი სტრიქონი შემდეგ წაკითხვამდე.</p>
+    <p>ღრუბლის ორი სახელი აქედანაა: <a href="https://learn.microsoft.com/en-us/azure/storage/blobs/storage-blobs-introduction">Azure Blob Storage</a> და <a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/Welcome.html">Amazon S3</a>.</p>
+  </main>
+
+  <script src="../assets/quiz.js"></script>
+</body>
+</html>

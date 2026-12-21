@@ -136,6 +136,24 @@
   `AddStackExchangeRedisCache` and `SetStringAsync` with an expiration. Use for: Redis as a copy, not the only copy.
 - [Quickstart: Azure DocumentDB .NET (Microsoft Learn)](https://learn.microsoft.com/en-us/azure/documentdb/quickstart-dotnet)
   The `MongoDB.Driver` package. Use for: the document call. The room does not start a server.
+- [Article: System.IO.Pipelines (Microsoft Learn)](https://learn.microsoft.com/en-us/dotnet/standard/io/pipelines)
+  Why a stream read needs a leftover buffer, and how `PipeReader`, `AdvanceTo`, and `CompleteAsync` replace that loop. Included in the .NET 10 shared framework. Use for: weeks 12 and 13. Checked 21 December 2026: the lab prints 2.
+- [API: PipeReader (Microsoft Learn)](https://learn.microsoft.com/en-us/dotnet/api/system.io.pipelines.pipereader?view=net-10.0)
+  `Create(Stream)`, `ReadAsync`, `AdvanceTo`, `CompleteAsync`. Use for: the lab method names.
+- [Article: Introduction to Azure Blob Storage (Microsoft Learn)](https://learn.microsoft.com/en-us/azure/storage/blobs/storage-blobs-introduction)
+  Storage account, container, and blob. Use for: the three names. The room does not create an account.
+- [Article: Upload a blob with .NET (Microsoft Learn)](https://learn.microsoft.com/en-us/azure/storage/blobs/storage-blob-upload)
+  `BlobClient.UploadAsync`. Use for: the one Azure call. Package `Azure.Storage.Blobs` 12.30.2, checked 21 December 2026.
+- [Article: What is Amazon S3? (AWS)](https://docs.aws.amazon.com/AmazonS3/latest/userguide/Welcome.html)
+  Bucket, object, and key. Use for: the three S3 names.
+- [Package: AWSSDK.S3 (NuGet)](https://www.nuget.org/packages/AWSSDK.S3)
+  `PutObjectAsync` and `TransferUtility`. Version 4.1.100.2, checked 21 December 2026. The room does not create an AWS account.
+- [Article: DFS Namespaces overview (Microsoft Learn)](https://learn.microsoft.com/en-us/windows-server/storage/dfs-namespaces/dfs-overview)
+  One namespace path, folder targets on other servers. Use for: the DFS section. The room does not install the role.
+- [Article: Content Identifiers (IPFS Docs)](https://docs.ipfs.tech/concepts/content-addressing/)
+  A CID names content, not a location. The same bytes give the same CID. Use for: the IPFS section. The room does not start a node.
+- [Article: How IPFS works (IPFS Docs)](https://docs.ipfs.tech/concepts/how-ipfs-works/)
+  Content addressing, routing, and transfer. Use for: the one sentence that a CID is not a file path.
 
 ## Wisdom (Communities)
 

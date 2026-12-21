@@ -14,6 +14,7 @@ Master's students at Sokhumi State University need to leave COMP M205-1 able to 
 - A student can await three score loads with `Task.WhenAll`, can count passing scores with `Parallel.ForEach` and `Interlocked.Increment`, can return a cached score as a `ValueTask` and await it once, and can say why a `Span` in the same block as `await` is CS4007.
 - A student can put `GradeApi.Result` on `http://localhost:5088/grades/85`, can say a new C# Azure Function runs in the isolated worker, can name Lambda's `dotnet10` handler string, and can point to the line in a Dockerfile that copies the published app into the `aspnet:10.0` image.
 - A student can save a grade with EF Core, change a tracked score to 90, leave an `AsNoTracking` edit at 0, and read 90 back with Dapper. They can say MongoDB stores a document and Redis stores a key that can expire.
+- A student can count passing scores in `grades.txt` with `PipeReader` and `AdvanceTo`, and can say that Azure stores a blob, S3 stores an object named by a key, DFS shows one path for folders on several servers, and IPFS finds a file by its CID.
 
 ## Constraints
 - Each week is a 2-hour lecture plus a 1-hour lab.
@@ -29,6 +30,7 @@ Master's students at Sokhumi State University need to leave COMP M205-1 able to 
 - Weeks 6 and 7 do not create an Azure account, an AWS account, or a Kubernetes cluster. Docker build is optional.
 - Week 8 is the midterm. It has no lesson.
 - Week 9 does not start MongoDB or Redis. The lab is a SQLite file.
+- Weeks 12 and 13 do not create an Azure account, an AWS account, or an IPFS node. The lab is a local `grades.txt`.
 - API security, GraphQL, gRPC, OAuth, and JWT stay in syllabus week 16.
 - A second IoC container. Autofac and the rest stay names. The lab registers the built-in container.
 - Installing Jenkins, or standing up an Azure DevOps organization, in week 2.

@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ცნობარი. ფაილები</title>
+  <link rel="stylesheet" href="../assets/course.css">
+</head>
+<body>
+  <header class="mast">
+    <div class="mast-inner">
+      <p class="mast-kicker">COMP M205-1 · ცნობარი</p>
+      <h1>ფაილები, ერთ გვერდზე</h1>
+      <p class="mast-lead">კვირა 12 და 13. გზა, ნაკადი, ღრუბელი და შიგთავსის მისამართი.</p>
+    </div>
+  </header>
+  <nav class="crumbs">
+    <a href="../index.html">კურსი</a>
+    <a href="../lessons/0010-files.html">გაკვეთილი</a>
+    <a href="text.html">ცნობარი: ტექსტი</a>
+  </nav>
+  <main class="sheet">
+    <h2>ხუთი კითხვა</h2>
+    <table>
+      <thead><tr><th>კითხვა</th><th>პასუხი</th></tr></thead>
+      <tbody>
+        <tr><td>სამი სტრიქონი ამ დისკზეა?</td><td><code>File.ReadAllLines</code></td></tr>
+        <tr><td>ბაიტები ნაწილ-ნაწილ მოდის?</td><td><code>PipeReader</code>, <code>AdvanceTo</code></td></tr>
+        <tr><td>Azure-ში ერთი ფაილი?</td><td>blob, <code>UploadAsync</code></td></tr>
+        <tr><td>S3-ზე ერთი ფაილი?</td><td>object, სახელი Key, <code>PutObjectAsync</code></td></tr>
+        <tr><td>ერთი გზა, სხვა სერვერი?</td><td>DFS Namespaces</td></tr>
+        <tr><td>მისამართი შიგთავსია?</td><td>IPFS CID</td></tr>
+      </tbody>
+    </table>
+    <p class="aside"><a href="https://learn.microsoft.com/en-us/dotnet/standard/io/pipelines">System.IO.Pipelines</a></p>
+
+    <h2>დღევანდელი რიცხვი</h2>
+    <p>ფაილში 85, 40 და 51 წერია. 51 და ზემოთ ჩაბარებულია. <code>dotnet run</code> ბეჭდავს <code>2</code>-ს. პაკეტი არ ემატება.</p>
+    <pre><code>PipeReader reader = PipeReader.Create(stream);
+ReadResult result = await reader.ReadAsync();
+reader.AdvanceTo(buffer.Start, buffer.End);
+await reader.CompleteAsync();</code></pre>
+    <p>თუ სტრიქონი ჯერ არ დასრულებულა, consumed არის <code>buffer.Start</code> და examined არის <code>buffer.End</code>.</p>
+
+    <h2>ღრუბელი და ქსელი</h2>
+    <p><code>Azure.Storage.Blobs</code> 12.30.2. <code>AWSSDK.S3</code> 4.1.100.2. ანგარიში დარბაზში არ იხსნება. DFS-ის გზა ერთია. CID ადგილს არ ამბობს.</p>
+  </main>
+</body>
+</html>

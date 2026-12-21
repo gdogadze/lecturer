@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="GradeFiles.Tests/GradeFiles.Tests.csproj" />
+  <Project Path="GradeFiles/GradeFiles.csproj" />
+</Solution>

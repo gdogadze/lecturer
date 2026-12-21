@@ -265,3 +265,29 @@ _Avoid_: a table, when the shape varies
 **Redis**:
 A store of keys. A cache entry can expire. The kept copy stays in SQLite.
 _Avoid_: the only copy of a grade
+
+## Files
+
+**PipeReader**:
+The reader that takes bytes from a stream in pieces and hands back a buffer.
+_Avoid_: `File.ReadAllLines`, when the bytes arrive in pieces
+
+**AdvanceTo**:
+The call that tells `PipeReader` which bytes were consumed and which were examined.
+_Avoid_: using `Buffer` after this call
+
+**blob**:
+One object in Azure Blob Storage: the bytes and the name.
+_Avoid_: container, storage account
+
+**S3 object**:
+One file in an S3 bucket. The key is its name in that bucket.
+_Avoid_: blob, when you mean S3
+
+**DFS**:
+A distributed file system. One path can lead to a folder on another server.
+_Avoid_: a local path, when you mean the namespace
+
+**CID**:
+The IPFS name of content. The same bytes give the same CID. The CID does not say where the bytes sit.
+_Avoid_: a file path, a URL
